@@ -137,6 +137,7 @@ async function run({ items = WATCH, snapshot, status, today, repo, github = null
       if (d.do === "update") await github.update(d.issue, text());
       if (d.do === "close") await github.close(d.issue);
     }
+    if (d.why === "first time") log.push(...s.lines.map((l) => "  " + l)); // nobody has compared these with ours yet, so show them
     log.push(`${item.name}: ${d.why || d.do}${s.kind === "ok" && !s.lines.length ? " (nothing to read where the hours should be)" : ""}`);
   }
   // The date is saved once a week, not every night. It also keeps GitHub from pausing the schedule after 60 quiet days.
