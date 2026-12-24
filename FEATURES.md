@@ -31,7 +31,7 @@ We say so when a source only partly fits, or when we could not find one.
 
 - **Why:** On a phone, you had to scroll past a map before you saw a single building.
 - **What and how:** Three open buildings now show right away, with a button for the rest.
-- **Why this way:** It works even if you do not share your location, which many people will not.
+- **Why this way:** It works even if you do not share your location, which some people will not want to do.
 - **Source:** [Nielsen Norman Group, on scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/). People spend 57% of their viewing time on the first screen. This is industry research, not a journal. **[See the code](https://github.com/sarthak-sharma2003/climate-shelters/pull/6/files)**
 
 ### Print my list
