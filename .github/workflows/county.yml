@@ -5,6 +5,8 @@ on:
   schedule:
     - cron: "17 9 * * *" # about 3 a.m. in Alberta
   workflow_dispatch:
+  push: # when the check itself is edited: read the real pages and print the result. Nobody is notified and nothing is saved.
+    paths: ["check-county.js", ".github/workflows/county.yml"]
 
 permissions:
   contents: read
@@ -25,8 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node check-county.js --notify
+      - run: node check-county.js ${{ github.event_name != 'push' && '--notify' || '' }}
       - name: Save what the pages said
+        if: github.event_name != 'push'
         run: |
           if [ -z "$(git status --porcelain)" ]; then echo "Nothing new."; exit 0; fi
           git config user.name "github-actions[bot]"
