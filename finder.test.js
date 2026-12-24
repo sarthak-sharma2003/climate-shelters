@@ -150,6 +150,22 @@ assert.equal(F.compass(from("Sherwood Park"), byId("moyer")), "north-east");
 assert.equal(F.compass(from("Sherwood Park"), byId("olympiette")), "south-east");
 assert.equal(F.compass(byId("ardrossan"), from("Sherwood Park")), "west");
 
+// Address search. The parts the search service does not know are dropped, and nothing else is.
+for (const [typed, asked] of [
+  ["123 Main Street, Ardrossan, AB T8E 2G5", "123 Main Street, Ardrossan, AB"], ["Unit 5, 123 Main Street, Ardrossan", "123 Main Street, Ardrossan"],
+  ["204-10123 99 Street, Edmonton", "10123 99 Street, Edmonton"], ["123 Main Street, Apt. 204, Ardrossan", "123 Main Street, Ardrossan"], ["#12 401 Festival Lane", "401 Festival Lane"],
+  ["4 - 54569 Range Road 215", "54569 Range Road 215"], ["Main Street, Ardrossan", "Main Street, Ardrossan"], ["10 Unity Drive", "10 Unity Drive"], ["Josephburg", "Josephburg"],
+]) assert.equal(F.cleanAddress(typed), asked);
+// The search covers all of Canada, so someone just over the border can use this too. The county only comes first.
+assert.ok(F.searchUrl("Main Street").includes("viewbox=") && !F.searchUrl("Main Street").includes("bounded"));
+// Of what comes back, the one closest to what was typed. These are real answers, in the order they came.
+const found = (road, city, house_number) => ({ lat: "53.5", lon: "-113.4", display_name: "x", address: { road, city, house_number } });
+assert.equal(F.bestHit("101 Street, Edmonton", [found("101 Avenue NW", "Sherwood Park"), found("101 Street NW", "Edmonton")]).label, "101 Street NW, Edmonton");
+assert.equal(F.bestHit("80 1 Avenue, Ardrossan", [found("3rd Avenue", "Ardrossan"), found("1st Avenue", "Ardrossan")]).label, "1st Avenue, Ardrossan");
+assert.equal(F.bestHit("Oak Street", [found("Oak Street", "Sherwood Park"), found("Oak Street", "Toronto")]).label, "Oak Street, Sherwood Park");
+assert.deepEqual(F.bestHit("Tofield", [{ lat: "53.3", lon: "-112.6", display_name: "Tofield, x", name: "Tofield", address: { town: "Tofield" } }]), { lat: 53.3, lng: -112.6, label: "Tofield" });
+assert.equal(F.bestHit("zzzz", []), null);
+
 // The coverage page. Every night of an ordinary week still has hours with nothing open.
 assert.ok(F.weekGrid(PLACES).every((day) => day.includes(0)));
 // Drive-time coverage: Ardrossan is inside its own complex's 10-minute area, and South Cooking Lake is inside none.

@@ -45,7 +45,7 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        place: { type: "string", description: "Where the person is: a hamlet, neighbourhood or street address in Strathcona County, for example 'Ardrossan' or 'Clover Bar Road, Sherwood Park'. Leave out if unknown." },
+        place: { type: "string", description: "Where the person is: a hamlet, neighbourhood or street address in or near Strathcona County, for example 'Ardrossan' or 'Clover Bar Road, Sherwood Park'. Leave out if unknown." },
         need: { type: "string", enum: ["cold", "heat", "smoke", "power"], description: "What they need shelter from. 'power' is a power outage. Default: cold." },
         when: { type: "string", description: "Alberta local date and time to check, as YYYY-MM-DDTHH:MM. Leave out for right now." },
       },
@@ -73,14 +73,12 @@ const end = (t) => t.replace(/\.$/, "") + "."; // times end in "p.m.", so never 
 const far = (x) => (x.km == null ? "" : ` ${F.fmtDistance(x.km)} ${x.dir}.`);
 const tail = (p, outage) => ` ${where(p)}.${p.phone ? " " + p.phone + "." : ""}${p.note ? " " + p.note : ""}${p.generator && outage ? " Has a backup generator." : ""}`;
 
-// A hamlet name is answered from our own list. Anything else goes to OpenStreetMap's search, limited to the county.
+// A hamlet name is answered from our own list. Anything else goes to OpenStreetMap's search.
 async function locate(place) {
   const q = place.trim().toLowerCase();
   const area = AREAS.find((a) => q === a.name.toLowerCase() || q.startsWith(a.name.toLowerCase() + ",")) || AREAS.find((a) => q.includes(a.name.toLowerCase()) && q.length < a.name.length + 12);
   if (area) return { lat: area.lat, lng: area.lng, label: area.name };
-  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ca&bounded=1&viewbox=-113.4016,53.8939,-112.8405,53.3512&q=" + encodeURIComponent(place);
-  const hit = await fetch(url, { headers: { "User-Agent": "climate-shelter-finder-mcp" }, signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((d) => d[0]).catch(() => null);
-  return hit ? { lat: +hit.lat, lng: +hit.lon, label: hit.display_name.split(",").slice(0, 2).join(",").trim() } : null;
+  return fetch(F.searchUrl(place), { headers: { "User-Agent": "climate-shelter-finder-mcp" }, signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((d) => F.bestHit(place, d)).catch(() => null);
 }
 
 async function findShelter({ place, need = "cold", when } = {}) {
@@ -94,7 +92,7 @@ async function findShelter({ place, need = "cold", when } = {}) {
   for (const g of [s.open, s.closed, s.unknown]) for (const x of g) if (from) x.dir = F.compass(from, x.place);
 
   const out = [`Climate shelters in Strathcona County for ${NEED_WORDS[need]}, ${dateWords(at)} Alberta time${from ? ", closest to " + from.label : ""}.`];
-  if (place && !from) out.push(`"${place}" could not be found in Strathcona County, so these are not sorted by distance.`);
+  if (place && !from) out.push(`"${place}" could not be found, so these are not sorted by distance.`);
   if (outage) out.push(pool.note, `${Outage.FORTIS.number}: ${Outage.FORTIS.text}`);
   else if (!pool.confirmed) out.push(`No building is confirmed as a shelter from ${NEED_WORDS[need]} yet. These are public buildings that are open to the public. Say so, and tell the person to call first.`);
 

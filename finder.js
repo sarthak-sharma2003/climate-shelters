@@ -82,6 +82,33 @@
     return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
   }
 
+  // Address search, for the page and the AI version. Hamlet names never get here: they are answered from our own list.
+  // OpenStreetMap's search covers all of Canada but prefers the county, because someone just over the border in Edmonton
+  // may be closer to these buildings than people in the county.
+  // Unit numbers and postal codes are left out, because the search finds nothing when it does not know them.
+  // ponytail: the free public search. It is weak on rural range-road addresses. The county's own address finder would be better.
+  const COUNTY_BOX = "-113.4016,53.8939,-112.8405,53.3512"; // west, north, east, south
+  function cleanAddress(q) {
+    return q.replace(/\b[a-z]\d[a-z][ -]?\d[a-z]\d\b/i, "")                                        // T8A 1A1
+      .replace(/(^|,|\s)\s*(?:(?:unit|apt|apartment|suite)\b\.?\s*#?\s*\w+|#\s*\w+)\s*-?/i, "$1") // Unit 5, Apt. 204, #12
+      .replace(/^\s*\w{1,5}\s*-\s*(?=\d)/, "")                                                    // 204-123 Main Street
+      .replace(/\s+/g, " ").replace(/(\s*,)+/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
+  }
+  const searchUrl = (q) => `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=ca&viewbox=${COUNTY_BOX}&q=${encodeURIComponent(cleanAddress(q))}`;
+  // What was found, as { lat, lng, label }. The label names the town, so a match in the wrong place is easy to notice.
+  function searchHit(hit) {
+    const a = hit.address || {}, street = [a.house_number, a.road].filter(Boolean).join(" ") || hit.name || hit.display_name.split(",")[0];
+    const town = a.hamlet || a.village || a.town || a.city || a.municipality || a.county || a.state;
+    return { lat: +hit.lat, lng: +hit.lon, label: [...new Set([street, town].filter(Boolean))].join(", ") };
+  }
+  // The result that shares the most words with what was typed, or null. The search's own first pick can be a near miss:
+  // "101 Street, Edmonton" came back as 101 Avenue in Sherwood Park, with the right street second.
+  function bestHit(q, hits) {
+    const words = (t) => new Set(t.toLowerCase().replace(/\b(\d+)(st|nd|rd|th)\b/g, "$1").match(/[\p{L}\d]+/gu) || []);
+    const typed = words(cleanAddress(q)), shared = (h) => [...words(h.label)].filter((w) => typed.has(w)).length;
+    return hits.map(searchHit).sort((a, b) => shared(b) - shared(a))[0] || null; // a tie keeps the search's own order
+  }
+
   // Which need the page should open on, given what is happening outside. An official alert wins, then smoke,
   // then how the temperature feels. now: { feels, aqhi, alerts: ["Extreme cold (warning)", ...] }, any part may be missing.
   // Returns a NEEDS key, or null when nothing stands out.
@@ -201,7 +228,7 @@
     return `Opens ${day} at ${fmtTime(opens.minutes)}`;
   }
 
-  const api = { DAYS, NEEDS, busLine, busWeek, fmtDate, momentFromLocal, momentNow, status, summarize, lastBus, shelterMatches, fmtTime, fmtOpens, distanceKm, fmtDistance, inside, pool, suggestNeed, aqhiRisk, weekLines, compass, weekGrid };
+  const api = { DAYS, NEEDS, busLine, busWeek, fmtDate, cleanAddress, searchUrl, bestHit, momentFromLocal, momentNow, status, summarize, lastBus, shelterMatches, fmtTime, fmtOpens, distanceKm, fmtDistance, inside, pool, suggestNeed, aqhiRisk, weekLines, compass, weekGrid };
   root.Finder = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

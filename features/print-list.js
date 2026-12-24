@@ -40,6 +40,14 @@
       <form class="printform"><label for="print-q">Address or hamlet</label><div><input type="search" id="print-q" list="areas" autocomplete="off"><button type="submit" class="btn">Print</button></div></form>
       <p class="hint" role="status" id="print-msg">Leave it empty to print every shelter.</p>`;
     document.querySelector('[aria-labelledby="h-call"]').before(box);
+    // Say it where it cannot be missed: this used to be a small grey line, and it looked as if the button did nothing.
+    const fail = (text) => { msg.className = "printbad"; msg.innerHTML = `<strong>Not printed.</strong> ${text} <button type="button" class="btn ghost">Print every shelter instead</button>`; };
+    const print = (now, loc) => {
+      msg.className = "hint";
+      msg.textContent = `${loc ? `Closest to ${loc.label}.` : "Every shelter."} If no print window opened, use Print in your browser's menu.`;
+      draw({ ...now, loc });
+      window.print();
+    };
     const input = box.querySelector("input"), msg = box.querySelector("#print-msg");
     box.querySelector("form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -47,15 +55,14 @@
       let loc = null;
       if (q && now.loc && q === now.loc.label) loc = now.loc;
       else if (q) {
+        msg.className = "hint";
         msg.textContent = "Searching…";
-        try { loc = await now.lookup(q); } catch (err) { msg.textContent = now.NO_ANSWER; return; }
-        if (!loc) { msg.textContent = now.NO_MATCH; return; }
-        loc.label = q; // print the address the way the person wrote it
+        try { loc = await now.lookup(q); } catch (err) { return fail("The address search is not answering. Try again in a minute."); }
+        if (!loc) return fail(now.NO_MATCH);
       }
-      msg.textContent = loc ? `Closest to ${loc.label}.` : "Every shelter.";
-      draw({ ...now, loc });
-      window.print();
+      print(now, loc);
     });
+    msg.addEventListener("click", (e) => { if (e.target.closest("button")) { input.value = ""; print(App.now(), null); } });
     // Ctrl+P, or the browser's own Print, prints the same sheet for wherever the page is set.
     draw(App.now());
     addEventListener("beforeprint", () => { if (!input.value.trim()) draw(App.now()); });
@@ -64,6 +71,7 @@
       css: `.sheet { display: none; }
         .printform { margin-top: .75rem; } .printform div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; margin-top: .2rem; }
         .printform input { width: 100%; border: 1px solid #707070; border-radius: 4px; padding: .5rem .7rem; min-height: 2.75rem; }
+        .printbad { margin-top: .6rem; padding: .7rem .9rem; border-left: 6px solid var(--alert); background: #fff; } .printbad .btn { display: block; margin-top: .6rem; }
         @media print {
           @page { margin: 11mm; }
           .app, dialog { display: none; }

@@ -343,11 +343,11 @@
 </dialog>
 
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=78ac3bdd"></script>
-<script src="places.js?v=78ac3bdd"></script>
-<script src="boundary.js?v=78ac3bdd"></script>
-<script src="calendar.js?v=78ac3bdd"></script>
-<script src="finder.js?v=78ac3bdd"></script>
+<script src="settings.js?v=c0d9b93d"></script>
+<script src="places.js?v=c0d9b93d"></script>
+<script src="boundary.js?v=c0d9b93d"></script>
+<script src="calendar.js?v=c0d9b93d"></script>
+<script src="finder.js?v=c0d9b93d"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -699,7 +699,7 @@
     render();
     if (loc) {
       const outside = typeof COUNTY !== "undefined" && !Finder.inside(loc, COUNTY);
-      say((outside ? "That is outside Strathcona County. " : `Closest first from ${esc(loc.label)}. `) + `<button type="button" class="linkbtn" id="clear">Clear</button>`);
+      say(`Closest first from ${esc(loc.label)}. ${outside ? "The shelters on this list are all in Strathcona County. " : ""}` + `<button type="button" class="linkbtn" id="clear">Clear</button>`);
     } else say("");
     frame();
   }
@@ -712,19 +712,16 @@
       (err) => say(err.code === 1 ? "Location is blocked for this page. Enter an address instead." : "Your location could not be found. Enter an address instead."),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   });
-  // ---- Address search. Hamlet names are answered from our own list; anything else goes to OpenStreetMap's search. ----
-  // ponytail: the free public search, limited to the county's bounding box, top match only. It is weak on rural
-  // range-road addresses. A county version should use the county's own address finder.
-  const GEOCODER = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ca&bounded=1&viewbox=-113.4016,53.8939,-112.8405,53.3512&q=";
+  // ---- Address search. Hamlet names are answered from our own list; anything else goes to OpenStreetMap's search (finder.js). ----
   $("areas").innerHTML = AREAS.map((a) => `<option value="${esc(a.name)}">`).join("");
   // Resolves to a location, or null when there is no match. Throws when the search service does not answer.
   async function lookup(q) {
     const a = AREAS.find((x) => x.name.toLowerCase() === q.toLowerCase());
     if (a) return { lat: a.lat, lng: a.lng, label: a.name, area: true };
-    const [hit] = await (await fetch(GEOCODER + encodeURIComponent(q), { signal: AbortSignal.timeout(8000) })).json();
-    return hit ? { lat: +hit.lat, lng: +hit.lon, label: hit.display_name.split(",").slice(0, 2).join(",").trim(), area: true } : null;
+    const hit = Finder.bestHit(q, await (await fetch(Finder.searchUrl(q), { signal: AbortSignal.timeout(8000) })).json());
+    return hit && { ...hit, area: true };
   }
-  const NO_MATCH = "No match for that in Strathcona County. Try a street and a hamlet, like Main Street, Ardrossan.";
+  const NO_MATCH = "That address was not found. Try only the street and the town, like Main Street, Ardrossan.";
   const NO_ANSWER = "The address search is not answering. Try again, or use Find closest to me.";
   $("search").addEventListener("submit", async (e) => {
     e.preventDefault();
