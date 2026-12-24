@@ -33,4 +33,4 @@ Every night GitHub reads the county's own pages and compares the hours with last
 - `finder.js` works out what is open and how far it is.
 - `index.html` is the page. `features/` holds the extras, one file each.
 - `build.js` makes the files that are copied from the data.
-- `mcp/` is the version for AI assistants.
+- `mcp/` is the version for AI assistants. It reads the places from the live site, so it needs no update when hours change. [How to list it in ChatGPT and Claude](mcp/SUBMIT.md).
