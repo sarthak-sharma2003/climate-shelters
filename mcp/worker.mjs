@@ -13,6 +13,7 @@ import F from "../finder.js";
 import SETTINGS from "../settings.js";
 import MakeIt from "../features/make-it.js";
 import Outage from "../features/outage.js";
+import Tonight from "../features/tonight.js";
 import CountyChanged from "../features/county-changed.js";
 
 const { AREAS } = places;
@@ -110,7 +111,8 @@ async function findShelter({ place, need = "cold", when } = {}) {
   if (!best) {
     if (!s.open.length) out.push("Nothing on the list is open at that time.");
     const soon = F.summarize(pool.list, at).closed[0];
-    if (soon) out.push(`Soonest to open: ${soon.place.name}. ${end(F.fmtOpens(soon.opens))}${tail(soon.place, outage)}`);
+    if (on("tonight")) out.push("What to do, in order:", ...Tonight.steps(at, soon, need).map((x, i) => `${i + 1}. ${x.title} ${x.text}${x.place ? tail(x.place, outage) : ""}`));
+    else if (soon) out.push(`Soonest to open: ${soon.place.name}. ${end(F.fmtOpens(soon.opens))}${tail(soon.place, outage)}`);
     out.push("For overnight, use the overnight_shelters tool. Anyone at risk outside should call 911, or 211 for help finding a place.");
   }
   const maybe = s.unknown.filter((x) => !from || !s.open.length || x.km < s.open[0].km).slice(0, 2);

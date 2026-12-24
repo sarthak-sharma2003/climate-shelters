@@ -9,6 +9,7 @@
     searchable: true, // false asks Google, ChatGPT, Claude and the rest to stay away again
     features: {
       makeIt: { on: true, file: "features/make-it.js" }, // "Will I make it before it closes?"
+      tonight: { on: true, file: "features/tonight.js" }, // what to do when nothing is open
       outage: { on: true, file: "features/outage.js" },   // power outage: buildings with a generator first
       firstScreen: { on: true, file: "features/first-screen.js" }, // open buildings before the map on a phone
       printList: { on: true, file: "features/print-list.js" }, // "Print my list" for one address, with the QR code

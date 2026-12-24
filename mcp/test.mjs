@@ -36,7 +36,7 @@ assert.ok(cold.includes("Open until 10 p.m.") && cold.includes("780-400-2084") &
 
 // Thursday 11:30 p.m.: nothing open, and it says so instead of inventing a place.
 const late = await text("find_shelter", { place: "Sherwood Park", when: "2026-11-19T23:30" });
-assert.ok(late.includes("Nothing on the list is open") && late.includes("Soonest to open"), late);
+assert.ok(late.includes("Nothing on the list is open") && late.includes("First to open") && late.includes("780-416-3300"), late);
 
 // Heat: the county names cooling places, so heat is answered from those. Smoke is not confirmed anywhere, and must say so.
 const heat = await text("find_shelter", { place: "Ardrossan", need: "heat", when });
@@ -46,9 +46,9 @@ assert.ok((await text("find_shelter", { place: "Ardrossan", need: "smoke", when 
 // 9:50 p.m. in Josephburg: Ardrossan closes at 10, so the first answer is a place they can still reach.
 const tight = await text("find_shelter", { place: "Josephburg", when: "2027-01-13T21:50" });
 assert.ok(tight.includes("1. Bethel Transit Terminal.") && tight.includes("Ardrossan Recreation Complex") && tight.includes("You would not get there before it closes."), tight);
-// 10:40 p.m.: one building is open, out of reach. Say that, then what opens next.
+// 10:40 p.m.: one building is open, out of reach. Say that, then what to do.
 const none = await text("find_shelter", { place: "Josephburg", when: "2027-01-13T22:40" });
-assert.ok(none.includes("none that the person would reach") && none.includes("Soonest to open"), none);
+assert.ok(none.includes("none that the person would reach") && none.includes("1. In danger? Call 911."), none);
 // A power outage: generator buildings only, with the caution, the line to call, and no claim that they open.
 const power = await text("find_shelter", { place: "Sherwood Park", need: "power", when });
 assert.ok(power.includes("has not said they open in an outage") && power.includes("780-310-9473") && !power.includes("Emerald Hills"), power);
