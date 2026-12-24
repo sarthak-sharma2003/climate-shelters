@@ -8,6 +8,8 @@ This is a student prototype for a University of Alberta course. It is not an off
 
 **What each feature is for:** [FEATURES.md](FEATURES.md)
 
+**What the County could fix on its own pages:** [INCONSISTENCIES.md](INCONSISTENCIES.md)
+
 ## Keep it up to date
 
 | To do this | Edit this file | Then |

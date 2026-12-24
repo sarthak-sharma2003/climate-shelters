@@ -98,11 +98,11 @@ const holidayText = (p) => {
 };
 const WHO = { men: "Men only.", women: "Women only.", youth: "Youth." };
 
-function card(p) {
+function card(p, page) {
   const offers = p.kind === "day" ? [p.good.includes("cold") && "warm up", p.good.includes("heat") && "cool down"].filter(Boolean) : [];
   return `<li><h3>${esc(p.name)}</h3><p>${esc(where(p))}${p.phone ? `. <a href="tel:${p.phone.replace(/\D/g, "")}">${p.phone}</a>` : ""}</p>` +
     (p.kind === "day" ? `<ul class="hours">${hoursText(p)}</ul>${holidayText(p)}` : "") +
-    `<p class="hint">${[p.only && WHO[p.only], p.pets && "Pets allowed.", offers.length && `A place to ${list(offers)}.`, p.generator && "Has a backup generator.", p.note].filter(Boolean).map(esc).join(" ")}</p></li>`;
+    `<p class="hint">${[p.only && WHO[p.only], p.pets && "Pets allowed.", offers.length && `A place to ${list(offers)}.`, p.generator && page.need === "power" && "Has a backup generator.", p.note].filter(Boolean).map(esc).join(" ")}</p></li>`;
 }
 
 const WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -170,7 +170,7 @@ ${robots()}
   <section>
     <h2>${page.need ? "Places and usual hours" : "Shelters"}</h2>
     ${page.need ? `<p class="hint">Hours checked ${longDate(CHECKED)}. Holidays are different, so call first.</p>` : ""}
-    <ul class="places">${page.places.map(card).join("\n")}</ul>
+    <ul class="places">${page.places.map((p) => card(p, page)).join("\n")}</ul>
   </section>
   ${nearby(page)}
   <section class="faq">

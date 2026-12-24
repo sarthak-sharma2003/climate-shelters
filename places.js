@@ -43,7 +43,7 @@ const PLACES = [
   },
   {
     id: "library", kind: "day", name: "Strathcona County Library", area: "Sherwood Park",
-    address: "401 Festival Lane, Sherwood Park", phone: "780-410-8600", checked: "2026-11-15",
+    address: "401 Festival Lane, Sherwood Park", phone: "780-410-8600",
     hours: [["11:00", "17:00"], ["09:30", "21:00"], ["09:30", "21:00"], ["09:30", "21:00"], ["09:30", "21:00"], ["09:30", "20:00"], ["09:30", "17:00"]],
     exceptions: { "2026-12-24": null, "2026-12-25": null, "2026-12-26": null, "2026-12-27": null, "2026-12-31": ["09:30", "17:00"], "2027-01-01": null },
     source: { label: "Library page", url: "https://sclibrary.ca/locations/central/" },

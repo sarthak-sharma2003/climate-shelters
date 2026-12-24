@@ -345,11 +345,11 @@
 </dialog>
 
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=416d3187"></script>
-<script src="places.js?v=416d3187"></script>
-<script src="boundary.js?v=416d3187"></script>
-<script src="calendar.js?v=416d3187"></script>
-<script src="finder.js?v=416d3187"></script>
+<script src="settings.js?v=4f6f7d1b"></script>
+<script src="places.js?v=4f6f7d1b"></script>
+<script src="boundary.js?v=4f6f7d1b"></script>
+<script src="calendar.js?v=4f6f7d1b"></script>
+<script src="finder.js?v=4f6f7d1b"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -429,7 +429,7 @@
       (i.line ? `<p class="status">${esc(i.line)}</p>` : "") +
       (i.state === "open" ? extra("rowLine", "note", { place: pl, ...i }) : "") +
       extra("flag", "note", pl) +
-      `<p class="more">${esc(where(pl))}${pl.note ? "<br>" + esc(pl.note) : ""}${pl.generator ? "<br>Has a backup generator." : ""}${pl.phone ? "<br>" + esc(pl.phone) : ""}</p>` +
+      `<p class="more">${esc(where(pl))}${pl.note ? "<br>" + esc(pl.note) : ""}${pl.generator && need === "power" ? "<br>Has a backup generator." : ""}${pl.phone ? "<br>" + esc(pl.phone) : ""}</p>` +
       `<p class="acts"><a class="go" href="${dirUrl(pl)}" target="_blank" rel="noopener">Directions</a>` +
       (pl.phone ? `<a href="${telUrl(pl.phone)}" aria-label="Call ${esc(pl.name)}">Call</a>` : "") +
       (on("send") ? `<button type="button" class="linkbtn" data-send="${pl.id}" aria-label="Send ${esc(pl.name)} to a phone">Send</button>` : "") + `</p>` +

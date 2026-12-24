@@ -58,7 +58,7 @@ We say so when a source only partly fits, or when we could not find one.
 ### Nightly check of the county's website
 
 - **Why:** If the county changes its hours and we do not notice, we send someone to a locked door.
-- **What and how:** Every night it reads the county's pages. If one changed, you get an email naming the building with the old and new hours. Until you deal with it, our page says to call that place first.
+- **What and how:** Every night it reads the county's pages. If one changed, GitHub emails you the building's name, whether its hours changed, and the old and new lines. If it was the hours, our page says to call that place first until you deal with it.
 - **Why this way:** It tells a person instead of changing the hours by itself, because a computer can misread a page.
 - **Source:** We looked and found no study on this. It is common practice, not proven science. **[See the code](https://github.com/sarthak-sharma2003/climate-shelters/pull/9/files)**
 
@@ -192,7 +192,7 @@ We say so when a source only partly fits, or when we could not find one.
 
 ## Still open
 
-- **Ask the county:** Does The Pointe close at 8 or 9 p.m.? Is the Sherwood Park Arena lobby open to the public until midnight? Do the generator buildings open in an outage?
+- **Questions and mistakes we found for the County** are in [INCONSISTENCIES.md](INCONSISTENCIES.md).
+- **Do the generator buildings open to the public in an outage?** We know which ones have a generator, not whether the doors will be open. The Outage list says to call first until the County confirms it.
 - **Pick the final web address before printing posters.** The QR code has the address inside it.
 - **Bus times** came from a schedule that ran to 12 December 2026, so they need a fresh check.
-- **Library hours** need a check by hand. We could not reach the library's site from where we built this.

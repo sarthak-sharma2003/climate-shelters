@@ -71,7 +71,7 @@ const where = (p) => (p.area && !p.address.includes(p.area) ? `${p.address}, ${p
 const flag = (p, changed) => { const l = on("countyChanged") && CountyChanged.line(changed, p.id, F.fmtDate); return l ? " " + l : ""; };
 const end = (t) => t.replace(/\.$/, "") + "."; // times end in "p.m.", so never add a second period
 const far = (x) => (x.km == null ? "" : ` ${F.fmtDistance(x.km)} ${x.dir}.`);
-const tail = (p) => ` ${where(p)}.${p.phone ? " " + p.phone + "." : ""}${p.note ? " " + p.note : ""}${p.generator ? " Has a backup generator." : ""}`;
+const tail = (p, outage) => ` ${where(p)}.${p.phone ? " " + p.phone + "." : ""}${p.note ? " " + p.note : ""}${p.generator && outage ? " Has a backup generator." : ""}`;
 
 // A hamlet name is answered from our own list. Anything else goes to OpenStreetMap's search, limited to the county.
 async function locate(place) {
@@ -105,7 +105,7 @@ async function findShelter({ place, need = "cold", when } = {}) {
     if (!best) out.push("Some buildings are open, but none that the person would reach before it closes.");
     out.push("Open now:");
     order.slice(0, 4).forEach((x, i) => out.push(`${i + 1}. ${x.place.name}.${far(x)} ${end(x.minutesLeft <= 45 ? `Closes in ${x.minutesLeft} minutes, at ${F.fmtTime(x.closes)}` : `Open until ${F.fmtTime(x.closes)}`)}` +
-      `${from && on("makeIt") && MakeIt.warning(x) ? " " + MakeIt.warning(x) : ""}${tail(x.place)}${flag(x.place, changed)}`));
+      `${from && on("makeIt") && MakeIt.warning(x) ? " " + MakeIt.warning(x) : ""}${tail(x.place, outage)}${flag(x.place, changed)}`));
     if (s.open.length > 4) out.push(`${s.open.length - 4} more open. See ${PAGE}`);
   }
   if (!best) {
@@ -118,7 +118,7 @@ async function findShelter({ place, need = "cold", when } = {}) {
   const maybe = s.unknown.filter((x) => !from || !s.open.length || x.km < s.open[0].km).slice(0, 2);
   if (maybe.length) {
     out.push("Hours not confirmed, call first:");
-    for (const x of maybe) out.push(`- ${x.place.name}.${far(x)} ${x.reason === "holiday" ? "Holiday hours are not confirmed" : x.place.ask || "Building hours are not published"}.${tail(x.place)}`);
+    for (const x of maybe) out.push(`- ${x.place.name}.${far(x)} ${x.reason === "holiday" ? "Holiday hours are not confirmed" : x.place.ask || "Building hours are not published"}.${tail(x.place, outage)}`);
   }
   if (from) out.push("Distances are straight-line.");
   out.push(`Map, directions and live status: ${PAGE}`, CARE);
