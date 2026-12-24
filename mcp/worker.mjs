@@ -9,12 +9,11 @@
 import places from "../places.js";
 import F from "../finder.js";
 
-const { PLACES, STAT_HOLIDAYS, AREAS } = places;
+const { PLACES, AREAS } = places;
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"]; // protocol versions this server speaks, newest first
 const PAGE = "https://sarthak-sharma2003.github.io/climate-shelters/";
 const CARE = "This is a student prototype, not an official Strathcona County source. Hours can change, so call before going. Emergency: 911. Help finding services: 211.";
 const NEED_WORDS = { cold: "cold weather", heat: "heat", smoke: "wildfire smoke", power: "a power outage" };
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const TOOLS = [
   {
@@ -42,11 +41,11 @@ const TOOLS = [
 ];
 
 const say = (text) => ({ content: [{ type: "text", text }] });
-const dateWords = (at) => { const [, m, d] = at.ymd.split("-").map(Number); return `${F.DAYS[at.dow]} ${d} ${MONTHS[m - 1]}, ${F.fmtTime(at.minutes)}`; };
+const dateWords = (at) => `${F.DAYS[at.dow]} ${F.fmtDate(at.ymd)}, ${F.fmtTime(at.minutes)}`;
 const where = (p) => (p.area && !p.address.includes(p.area) ? `${p.address}, ${p.area}` : p.address);
 const end = (t) => t.replace(/\.$/, "") + "."; // times end in "p.m.", so never add a second period
 const far = (x) => (x.km == null ? "" : ` ${F.fmtDistance(x.km)} ${x.dir}.`);
-const tail = (p) => ` ${where(p)}.${p.phone ? " " + p.phone + "." : ""}${p.note ? " " + p.note : ""}`;
+const tail = (p) => ` ${where(p)}.${p.phone ? " " + p.phone + "." : ""}${p.note ? " " + p.note : ""}${p.generator ? " Has a backup generator." : ""}`;
 
 // A hamlet name is answered from our own list. Anything else goes to OpenStreetMap's search, limited to the county.
 async function locate(place) {
@@ -63,7 +62,7 @@ async function findShelter({ place, need = "cold", when } = {}) {
   const at = when && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(when) ? F.momentFromLocal(when) : F.momentNow();
   const from = place ? await locate(place) : null;
   const pool = F.pool(PLACES, need);
-  const s = F.summarize(pool.list, at, STAT_HOLIDAYS, from);
+  const s = F.summarize(pool.list, at, from);
   for (const g of [s.open, s.closed, s.unknown]) for (const x of g) if (from) x.dir = F.compass(from, x.place);
 
   const out = [`Climate shelters in Strathcona County for ${NEED_WORDS[need]}, ${dateWords(at)} Alberta time${from ? ", closest to " + from.label : ""}.`];
@@ -76,14 +75,14 @@ async function findShelter({ place, need = "cold", when } = {}) {
     if (s.open.length > 4) out.push(`${s.open.length - 4} more are open. See ${PAGE}`);
   } else {
     out.push("Nothing on the list is open at that time.");
-    const soon = F.summarize(pool.list, at, STAT_HOLIDAYS).closed[0];
+    const soon = F.summarize(pool.list, at).closed[0];
     if (soon) out.push(`Soonest to open: ${soon.place.name}. ${end(F.fmtOpens(soon.opens))}${tail(soon.place)}`);
     out.push("For overnight, use the overnight_shelters tool. Anyone at risk outside should call 911, or 211 for help finding a place.");
   }
   const maybe = s.unknown.filter((x) => !from || !s.open.length || x.km < s.open[0].km).slice(0, 2);
   if (maybe.length) {
     out.push("Hours not confirmed, call first:");
-    for (const x of maybe) out.push(`- ${x.place.name}.${far(x)} ${x.reason === "holiday" ? "Holiday hours are not published" : x.place.ask || "Building hours are not published"}.${tail(x.place)}`);
+    for (const x of maybe) out.push(`- ${x.place.name}.${far(x)} ${x.reason === "holiday" ? "Holiday hours are not confirmed" : x.place.ask || "Building hours are not published"}.${tail(x.place)}`);
   }
   if (from) out.push("Distances are straight-line.");
   out.push(`Map, directions and live status: ${PAGE}`, CARE);
@@ -92,9 +91,8 @@ async function findShelter({ place, need = "cold", when } = {}) {
 
 function overnightShelters({ who = "all" } = {}) {
   const list = PLACES.filter((p) => p.kind === "overnight" && F.shelterMatches(p, who));
-  const bus = F.lastBus(F.momentNow());
   const out = ["There is no overnight shelter in Strathcona County on the county's list. These are in Edmonton, on county bus routes.",
-    bus.gone ? end(`The last county bus to Edmonton left at ${F.fmtTime(bus.time)}`) : `Last county bus to Edmonton today: ${F.fmtTime(bus.time)} (11:15 p.m. Monday to Saturday, 7:15 p.m. Sunday; holiday service differs).`];
+    `${end(F.busLine(F.momentNow()))} Usual last bus: ${end(F.busWeek())}`];
   for (const p of list) out.push(`- ${p.name}.${p.only ? " " + { men: "Men only", women: "Women only", youth: "Youth" }[p.only] + "." : ""}${p.pets ? " Pets allowed." : ""}${tail(p)}`);
   out.push("Call the shelter first to confirm there is space.", CARE);
   return say(out.join("\n"));

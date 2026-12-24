@@ -22,13 +22,13 @@ assert.equal((await server.fetch(new Request("https://example.test/mcp", { metho
 // "I'm cold in Ardrossan" on a weekday afternoon: the same first answer as the page gives.
 const when = "2026-11-18T14:00";
 const ardrossan = places.AREAS.find((a) => a.name === "Ardrossan");
-const page = F.summarize(F.pool(places.PLACES, "cold").list, F.momentFromLocal(when), places.STAT_HOLIDAYS, ardrossan);
+const page = F.summarize(F.pool(places.PLACES, "cold").list, F.momentFromLocal(when), ardrossan);
 const cold = await text("find_shelter", { place: "Ardrossan", need: "cold", when });
 assert.ok(cold.includes(`1. ${page.open[0].place.name}.`), cold);
 assert.ok(cold.includes("Open until 10 p.m.") && cold.includes("780-400-2084") && cold.includes("call before going"));
 
-// Thursday 11:30 p.m.: nothing open, and it says so instead of inventing a place.
-const late = await text("find_shelter", { place: "Sherwood Park", when: "2026-11-19T23:30" });
+// 3 a.m.: nothing open, and it says so instead of inventing a place.
+const late = await text("find_shelter", { place: "Sherwood Park", when: "2026-11-19T03:00" });
 assert.ok(late.includes("Nothing on the list is open") && late.includes("Soonest to open"), late);
 
 // Heat: the county names cooling places, so heat is answered from those. Smoke is not confirmed anywhere, and must say so.
