@@ -338,11 +338,11 @@
 <section class="card" id="card" aria-hidden="true"></section>
 
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=99b2c5f2"></script>
-<script src="places.js?v=99b2c5f2"></script>
-<script src="boundary.js?v=99b2c5f2"></script>
-<script src="calendar.js?v=99b2c5f2"></script>
-<script src="finder.js?v=99b2c5f2"></script>
+<script src="settings.js?v=cf7222d9"></script>
+<script src="places.js?v=cf7222d9"></script>
+<script src="boundary.js?v=cf7222d9"></script>
+<script src="calendar.js?v=cf7222d9"></script>
+<script src="finder.js?v=cf7222d9"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -368,7 +368,7 @@
       }
     },
     // What a feature may read. render redraws the page.
-    now: () => ({ at: moment(), isNow: !picker.value, need, view, loc, way, info, esc, telUrl, dirUrl, where, render }),
+    now: () => ({ at: moment(), isNow: !picker.value, need, view, loc, way, info, tripTo, esc, telUrl, dirUrl, where, render }),
   };
   const moment = () => (picker.value ? Finder.momentFromLocal(picker.value) : Finder.momentNow());
 
@@ -378,6 +378,7 @@
   let filter = "all";  // shelter filter
   let loc = null;      // { lat, lng, label } once the person shares a location or picks an area
   let selected = null; // id of the place highlighted in the list and on the map
+  let best = null;     // the open place the card sends the person to
   const info = {};     // id -> { state, line, km }, what the list and the map both show
 
   // What a person can need shelter from. `long` reads inside a sentence. The keys match Finder.NEEDS and each place's `good` list.
@@ -419,6 +420,7 @@
       (i.km != null ? `<span class="km">${Finder.fmtDistance(i.km)}</span>` : "") + `</div>` +
       (tags ? `<p>${tags}</p>` : "") +
       (i.line ? `<p class="status">${esc(i.line)}</p>` : "") +
+      (i.state === "open" ? extra("rowLine", "note", { place: pl, ...i }) : "") +
       `<p class="more">${esc(where(pl))}${pl.note ? "<br>" + esc(pl.note) : ""}${pl.phone ? "<br>" + esc(pl.phone) : ""}</p>` +
       `<p class="acts"><a class="go" href="${dirUrl(pl)}" target="_blank" rel="noopener">Directions</a>` +
       (pl.phone ? `<a href="${telUrl(pl.phone)}" aria-label="Call ${esc(pl.name)}">Call</a>` : "") +
@@ -426,19 +428,23 @@
       `</div></li>`;
   }
 
-  // x: closest open place. maybe: a closer place we could not confirm. soonest: next to open when nothing is.
-  function sign(x, maybe, soonest, confirmed) {
+  // A line of text from a feature, or nothing.
+  const extra = (moment, cls, ...args) => { const t = App.ask(moment, ...args); return t ? `<p class="${cls}">${esc(t)}</p>` : ""; };
+
+  // x: the open place to go to. maybe: a closer place we could not confirm. soonest: next to open when nothing is.
+  function sign(x, maybe, soonest, confirmed, open) {
     if (x) {
       const pl = x.place;
-      return `<div class="sign"><div><div class="sign-top"><p>${confirmed ? "Closest open" : "Closest open building"}</p><p class="sign-km">${Finder.fmtDistance(x.km)}</p></div>` +
+      return `<div class="sign"><div><div class="sign-top"><p>${x !== open[0] ? "Closest you can reach in time" : confirmed ? "Closest open" : "Closest open building"}</p><p class="sign-km">${Finder.fmtDistance(x.km)}</p></div>` +
         `<p class="sign-name">${esc(pl.name)}</p><p class="sign-line">${esc(openLine(x))}${confirmed ? "" : `. Not confirmed for ${NEED[need].long}.`}</p>` +
         (!wayKey ? "" : `<p class="sign-way">${!way ? "Finding the way…" : way.text ? "About " + esc(way.text) + (way.saved ? " (saved earlier)" : "") : `No route without a connection. Head ${Finder.compass(loc, pl)}, ${Finder.fmtDistance(x.km)} in a straight line.`}</p>`) +
+        extra("cardLine", "sign-line", x, open) +
         (maybe ? `<p class="sign-line">Closer, but call first: <button type="button" class="linkbtn" data-show="${maybe.place.id}">${esc(maybe.place.name)}</button>, ${Finder.fmtDistance(maybe.km)}</p>` : "") +
         `<p class="sign-acts"><a class="btn" href="${dirUrl(pl, way && way.mode)}" target="_blank" rel="noopener">Start in Maps</a>` +
         (pl.phone ? `<a class="btn ghost" href="${telUrl(pl.phone)}">Call</a>` : "") +
         (on("send") ? `<button type="button" class="btn ghost" data-send="${pl.id}">Send</button>` : "") + `</p></div></div>`;
     }
-    return `<div class="sign dark"><div><p class="sign-name">Nothing is open right now</p>` +
+    return `<div class="sign dark"><div><p class="sign-name">${open.length ? "Nothing open that you can reach in time" : "Nothing is open right now"}</p>` +
       (soonest ? `<p class="sign-line">Soonest: ${esc(soonest.place.name)}. ${esc(Finder.fmtOpens(soonest.opens))}</p>` : "") +
       `<p class="sign-acts"><button type="button" class="btn" data-goto="night">Overnight shelters</button><a class="btn ghost" href="tel:211">Call 211</a></p></div></div>`;
   }
@@ -472,7 +478,7 @@
     document.querySelectorAll("#needs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.n === need)));
 
     for (const g of [s, r]) {
-      for (const x of g.open) info[x.place.id] = { state: "open", line: openLine(x), km: x.km };
+      for (const x of g.open) info[x.place.id] = { state: "open", line: openLine(x), km: x.km, minutesLeft: x.minutesLeft };
       for (const x of g.closed) info[x.place.id] = { state: "closed", line: Finder.fmtOpens(x.opens), km: x.km };
       for (const x of g.unknown) info[x.place.id] = { state: "unknown", line: askLine(x), km: x.km };
     }
@@ -480,12 +486,15 @@
     if (loc) shelters.sort((a, b) => a.km - b.km);
     for (const x of shelters) info[x.place.id] = { state: "night", line: "", km: x.km };
 
-    wantWay(view === "day" && loc && s.open.length && s.open[0].km < 80 ? s.open[0].place : null);
+    // Where to send this person: the closest open place, unless a feature knows better. null = none they can get to in time.
+    const pick = loc && s.open.length ? App.ask("pick", s.open) : undefined;
+    best = pick === undefined ? s.open[0] || null : pick;
+    wantWay(view === "day" && loc && best && best.km < 80 ? best.place : null);
 
-    // The card: closest open place once we know where the person is, or a plain warning when nothing is open.
-    const soonest = s.open.length ? null : Finder.summarize(pool.list, at).closed[0];
-    const maybe = loc && s.open.length && s.unknown.length && s.unknown[0].km < s.open[0].km ? s.unknown[0] : null;
-    $("nearest").innerHTML = s.open.length ? (loc ? sign(s.open[0], maybe, null, pool.confirmed) : "") : sign(null, null, soonest);
+    // The card: where to go once we know where the person is, or a plain warning when there is nowhere to go.
+    const soonest = best ? null : Finder.summarize(pool.list, at).closed[0];
+    const maybe = loc && best && s.unknown.length && s.unknown[0].km < best.km ? s.unknown[0] : null;
+    $("nearest").innerHTML = best ? (loc ? sign(best, maybe, null, pool.confirmed, s.open) : "") : sign(null, null, soonest, false, s.open);
 
     $("tally").textContent = `${s.open.length} of ${pool.list.length}`;
     $("open").innerHTML = s.open.map((x) => row(x.place)).join("");
@@ -522,13 +531,16 @@
   // A county version should use its own routing service.
   const ROUTER = "https://routing.openstreetmap.de/routed-";
   let wayKey = null; // "lat,lng>place" of the route we want
+  const trips = {};  // the same key -> { foot, car } minutes, for every route that has arrived
+  const tripKey = (pl) => `${loc.lat.toFixed(4)},${loc.lng.toFixed(4)}>${pl.id}`;
+  const tripTo = (pl) => (loc ? trips[tripKey(pl)] : undefined);
   let way = null;    // { mode, text, layer } once it has arrived for wayKey
   // Extra room at the bottom so the map key never sits on top of the destination.
   const fit = () => ({ paddingTopLeft: [40, 40], paddingBottomRight: [40, wide.matches ? 140 : 100], maxZoom: 16, animate: !calm.matches });
   const mins = (sec) => { const m = Math.max(1, Math.round(sec / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 
   function wantWay(pl) {
-    const key = pl ? `${loc.lat.toFixed(4)},${loc.lng.toFixed(4)}>${pl.id}` : null;
+    const key = pl ? tripKey(pl) : null;
     if (key === wayKey) return;
     wayKey = key;
     if (way && way.layer) way.layer.remove();
@@ -541,9 +553,10 @@
       .then((r) => r.json()).then((d) => d.routes[0]).catch(() => null);
     const [foot, car] = await Promise.all([get("foot"), get("car")]);
     if (key !== wayKey) return; // the person moved on while we waited
-    const best = foot && (foot.duration <= 45 * 60 || !car) ? foot : car; // draw the walk if it is under 45 minutes
-    if (best) {
-      way = { key, mode: best === foot ? "foot" : "car", line: best.geometry.coordinates.map(([x, y]) => [y, x]),
+    const draw = foot && (foot.duration <= 45 * 60 || !car) ? foot : car; // draw the walk if it is under 45 minutes
+    if (foot || car) trips[key] = { foot: foot && foot.duration / 60, car: car && car.duration / 60 };
+    if (draw) {
+      way = { key, mode: draw === foot ? "foot" : "car", line: draw.geometry.coordinates.map(([x, y]) => [y, x]),
         text: [foot && `${mins(foot.duration)} on foot`, car && `${mins(car.duration)} by car`].filter(Boolean).join(" or ") };
       keep.write({ loc, way }); // so the way is still here after a reload with no signal
     } else {
@@ -638,8 +651,8 @@
     const inView = PLACES.filter((p) => (p.kind === "day") === (view === "day") && map.hasLayer(markers[p.id]));
     let pts = inView.map((p) => [p.lat, p.lng]);
     if (loc) {
-      const near = inView.map((p) => ({ p, km: Finder.distanceKm(loc, p) })).filter((x) => view === "night" || info[x.p.id].state === "open").sort((a, b) => a.km - b.km)[0];
-      if (near && near.km < 80) pts = [[loc.lat, loc.lng], [near.p.lat, near.p.lng]];
+      const near = view === "day" ? best : inView.map((p) => ({ place: p, km: Finder.distanceKm(loc, p) })).sort((a, b) => a.km - b.km)[0];
+      if (near && near.km < 80) pts = [[loc.lat, loc.lng], [near.place.lat, near.place.lng]];
     }
     if (view === "day" && way && way.layer) return map.fitBounds(way.layer.getBounds(), fit());
     if (!loc && view === "day" && county) return map.fitBounds(county.getBounds(), { paddingTopLeft: [12, 12], paddingBottomRight: [12, wide.matches ? 12 : 64], animate: !calm.matches }); // the whole county, clear of the key

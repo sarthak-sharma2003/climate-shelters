@@ -7,6 +7,7 @@
   const SETTINGS = {
     site: "https://sarthak-sharma2003.github.io/climate-shelters/", // change this once, then run `node build.js`
     features: {
+      makeIt: { on: true, file: "features/make-it.js" }, // "Will I make it before it closes?"
       conditions: { on: true }, // weather, air quality and alerts strip
       savedMap: { on: true },   // "Save map for offline"
       send: { on: true },       // send a shelter's details to a phone
