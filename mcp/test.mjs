@@ -22,7 +22,7 @@ assert.equal((await server.fetch(new Request("https://example.test/mcp", { metho
 // "I'm cold in Ardrossan" on a weekday afternoon: the same first answer as the page gives.
 const when = "2026-11-18T14:00";
 const ardrossan = places.AREAS.find((a) => a.name === "Ardrossan");
-const page = F.summarize(F.pool(places.PLACES, "cold").list, F.momentFromLocal(when), places.STAT_HOLIDAYS, ardrossan);
+const page = F.summarize(F.pool(places.PLACES, "cold").list, F.momentFromLocal(when), ardrossan);
 const cold = await text("find_shelter", { place: "Ardrossan", need: "cold", when });
 assert.ok(cold.includes(`1. ${page.open[0].place.name}.`), cold);
 assert.ok(cold.includes("Open until 10 p.m.") && cold.includes("780-400-2084") && cold.includes("call before going"));

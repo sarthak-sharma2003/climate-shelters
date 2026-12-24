@@ -8,13 +8,13 @@
 // (initialize, ping, tools/list, tools/call). Move to the official MCP SDK if it ever needs prompts, resources or streaming.
 import places from "../places.js";
 import F from "../finder.js";
+import SETTINGS from "../settings.js";
 
-const { PLACES, STAT_HOLIDAYS, AREAS } = places;
+const { PLACES, AREAS } = places;
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"]; // protocol versions this server speaks, newest first
-const PAGE = "https://sarthak-sharma2003.github.io/climate-shelters/";
+const PAGE = SETTINGS.site;
 const CARE = "This is a student prototype, not an official Strathcona County source. Hours can change, so call before going. Emergency: 911. Help finding services: 211.";
 const NEED_WORDS = { cold: "cold weather", heat: "heat", smoke: "wildfire smoke", power: "a power outage" };
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const TOOLS = [
   {
@@ -42,7 +42,7 @@ const TOOLS = [
 ];
 
 const say = (text) => ({ content: [{ type: "text", text }] });
-const dateWords = (at) => { const [, m, d] = at.ymd.split("-").map(Number); return `${F.DAYS[at.dow]} ${d} ${MONTHS[m - 1]}, ${F.fmtTime(at.minutes)}`; };
+const dateWords = (at) => `${F.DAYS[at.dow]} ${F.fmtDate(at.ymd)}, ${F.fmtTime(at.minutes)}`;
 const where = (p) => (p.area && !p.address.includes(p.area) ? `${p.address}, ${p.area}` : p.address);
 const end = (t) => t.replace(/\.$/, "") + "."; // times end in "p.m.", so never add a second period
 const far = (x) => (x.km == null ? "" : ` ${F.fmtDistance(x.km)} ${x.dir}.`);
@@ -63,7 +63,7 @@ async function findShelter({ place, need = "cold", when } = {}) {
   const at = when && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(when) ? F.momentFromLocal(when) : F.momentNow();
   const from = place ? await locate(place) : null;
   const pool = F.pool(PLACES, need);
-  const s = F.summarize(pool.list, at, STAT_HOLIDAYS, from);
+  const s = F.summarize(pool.list, at, from);
   for (const g of [s.open, s.closed, s.unknown]) for (const x of g) if (from) x.dir = F.compass(from, x.place);
 
   const out = [`Climate shelters in Strathcona County for ${NEED_WORDS[need]}, ${dateWords(at)} Alberta time${from ? ", closest to " + from.label : ""}.`];
@@ -76,7 +76,7 @@ async function findShelter({ place, need = "cold", when } = {}) {
     if (s.open.length > 4) out.push(`${s.open.length - 4} more are open. See ${PAGE}`);
   } else {
     out.push("Nothing on the list is open at that time.");
-    const soon = F.summarize(pool.list, at, STAT_HOLIDAYS).closed[0];
+    const soon = F.summarize(pool.list, at).closed[0];
     if (soon) out.push(`Soonest to open: ${soon.place.name}. ${end(F.fmtOpens(soon.opens))}${tail(soon.place)}`);
     out.push("For overnight, use the overnight_shelters tool. Anyone at risk outside should call 911, or 211 for help finding a place.");
   }

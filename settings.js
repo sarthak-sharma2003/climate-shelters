@@ -1,0 +1,19 @@
+// The site's address, and an on/off switch for every extra on the page.
+//
+// To switch a feature off: change its `on` to false. Nothing else depends on it.
+// To remove one for good: delete its line here, and its file if it has one.
+// The core (the list, hours, map, search and need buttons) always runs, with or without any of these.
+(function (root) {
+  const SETTINGS = {
+    site: "https://sarthak-sharma2003.github.io/climate-shelters/", // change this once, then run `node build.js`
+    features: {
+      conditions: { on: true }, // weather, air quality and alerts strip
+      savedMap: { on: true },   // "Save map for offline"
+      send: { on: true },       // send a shelter's details to a phone
+      connectAI: { on: true },  // the "Connect your AI" box
+      staffPage: { on: true },  // link to the coverage page for county staff
+    },
+  };
+  root.SETTINGS = SETTINGS;
+  if (typeof module !== "undefined") module.exports = SETTINGS;
+})(typeof window !== "undefined" ? window : globalThis);

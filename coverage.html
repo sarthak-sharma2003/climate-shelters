@@ -64,7 +64,7 @@
   <section aria-labelledby="h-map">
     <h2 id="h-map">Who is within a 10-minute drive</h2>
     <p>The shaded area is a 10-minute drive from a shelter with confirmed hours. Each dot is a census area, sized by how many people live there.</p>
-    <label class="opt"><input type="checkbox" id="any"> Also count the three places with unconfirmed hours</label>
+    <label class="opt"><input type="checkbox" id="any"> Also count the places with unconfirmed hours</label>
     <div id="map" role="region" aria-label="Map of drive-time coverage"></div>
     <p class="key"><span><i style="background:#E97B23"></i>More than 10 minutes away</span><span><i style="background:#7A8B93"></i>Within 10 minutes</span><span><i style="background:rgba(0,119,151,.35);border-radius:2px"></i>10-minute drive area</span><span><i style="background:#559821;border-radius:2px"></i>Shelter</span></p>
   </section>
@@ -89,11 +89,13 @@
   </section>
 </main>
 
-<!-- Same version number as index.html. Bump both when a script changes. -->
-<script src="places.js?v=20"></script>
-<script src="boundary.js?v=20"></script>
-<script src="finder.js?v=20"></script>
-<script src="coverage-data.js?v=20"></script>
+<!-- `node build.js` sets the ?v= numbers. -->
+<script src="settings.js?v=99b2c5f2"></script>
+<script src="places.js?v=99b2c5f2"></script>
+<script src="boundary.js?v=99b2c5f2"></script>
+<script src="calendar.js?v=99b2c5f2"></script>
+<script src="finder.js?v=99b2c5f2"></script>
+<script src="coverage-data.js?v=99b2c5f2"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
   const $ = (id) => document.getElementById(id);
@@ -124,7 +126,7 @@
     `<strong>About ${share} in 10 rural residents</strong> (${num(far)} of ${num(T.rural.people)}) live more than a 10-minute drive from a shelter with confirmed hours.`,
     `In Sherwood Park, <strong>${num(T.urban.near)} of ${num(T.urban.people)}</strong> residents are within 10 minutes.`,
     `For <strong>${emptyHours} of the 168 hours in a week</strong>, nothing with confirmed hours is open. Every night has a gap.`,
-    `There is no overnight shelter in the county. The last bus to Edmonton's shelters leaves at <strong>${Finder.fmtTime(Finder.LAST_BUS[0])} on Sundays</strong>, ${Finder.fmtTime(Finder.LAST_BUS[1])} other days.`,
+    `There is no overnight shelter in the county. The last bus to Edmonton's shelters leaves at <strong>${Finder.fmtTime(Calendar.LAST_BUS[0])} on Sundays</strong>, ${Finder.fmtTime(Calendar.LAST_BUS[1])} other days.`,
     `<strong>${day.length - confirmed.length} of ${day.length}</strong> listed places publish no building hours, two of them rural.`,
   ].map((t) => `<li>${t}</li>`).join("");
 
@@ -137,7 +139,7 @@
   function draw() {
     const any = $("any").checked;
     layer.clearLayers();
-    for (const p of any ? day : confirmed) L.geoJSON({ type: "Feature", geometry: COVERAGE.areas[p.id] }, { interactive: false, style: { stroke: false, fillColor: "#007797", fillOpacity: 0.22 } }).addTo(layer);
+    for (const p of (any ? day : confirmed).filter((x) => COVERAGE.areas[x.id])) L.geoJSON({ type: "Feature", geometry: COVERAGE.areas[p.id] }, { interactive: false, style: { stroke: false, fillColor: "#007797", fillOpacity: 0.22 } }).addTo(layer);
     for (const [lat, lng, people, near, nearAny] of COVERAGE.eas) {
       if (!people) continue;
       const ok = any ? nearAny : near;
@@ -146,6 +148,9 @@
     }
     for (const p of day) L.circleMarker([p.lat, p.lng], { radius: 6, color: "#231F20", weight: 2, fillColor: p.hours ? "#559821" : "#FFFFFF", fillOpacity: 1 }).bindTooltip(p.name + (p.hours ? "" : " (hours not confirmed)")).addTo(layer);
   }
+  // A place added since build-coverage.js last ran has no drive area yet. Say so instead of leaving it out silently.
+  const missing = day.filter((p) => !COVERAGE.areas[p.id]).map((p) => p.name);
+  if (missing.length) $("map").insertAdjacentHTML("afterend", `<p class="hint">Not in the shaded area or the shares yet: ${missing.join(", ")}.</p>`);
   $("any").addEventListener("change", draw);
   draw();
 </script>

@@ -7,10 +7,12 @@
 //
 // Each file is saved under its address WITHOUT the "?..." part, so there is exactly one copy of it: the newest.
 // (An earlier version saved "/?sim=smoke" and "/" as separate pages, and offline the oldest one could come back.)
-const CACHE = "shelters-v2";
+importScripts("settings.js"); // so a feature that is switched on is saved too
+const CACHE = "shelters-v3";
 const SHELL = [
-  "./", "places.js", "boundary.js", "finder.js", "manifest.webmanifest", "icon.svg", "qr.svg",
+  "./", "settings.js", "places.js", "boundary.js", "calendar.js", "finder.js", "manifest.webmanifest", "icon.svg", "qr.svg",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+  ...Object.values(SETTINGS.features).filter((f) => f.on && f.file).map((f) => f.file),
 ];
 const keyOf = (url) => url.origin + url.pathname;
 
