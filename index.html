@@ -307,7 +307,7 @@
       </ul>
     </section>
 
-    <section class="grp" aria-labelledby="h-ai">
+    <section class="grp" aria-labelledby="h-ai" id="ai-sec">
       <div class="gh"><h2 id="h-ai">Use an AI assistant?</h2></div>
       <p>Let it answer from this list. <button type="button" class="btn" id="ai-open">Connect your AI</button></p>
     </section>
@@ -315,7 +315,7 @@
     <footer>
       <p><strong>Student prototype for a University of Alberta course, not an official Strathcona County page.</strong> Hours can change, so call before you go.</p>
       <p><button type="button" class="linkbtn" id="print">Print a one-page card</button></p>
-      <p>County staff: <a href="coverage.html">see where the gaps are</a>.</p>
+      <p id="staff">County staff: <a href="coverage.html">see where the gaps are</a>.</p>
       <details>
         <summary>Sources and privacy</summary>
         <p>Places, shelters and phone numbers: the county's cold-weather card (Oct. 2026). Heat: the county's <a href="https://www.strathcona.ca/council-county/news/heat-wave/">heat-wave page</a>. Backup generators: Strathcona County, Nov. 2026. Hours: <a href="https://www.strathcona.ca/recreation-events/recreation-centres/">county facility pages</a> and the <a href="https://sclibrary.ca/locations/central/">library's page</a>, checked <span id="checked"></span>. A place is only shown as a shelter from something the county has confirmed. Holidays with no published hours show as "Call first". Distances are straight-line. Offline map: OpenStreetMap data, packaged by Protomaps. Bus times: Strathcona County Transit's schedule feed, valid to 12 Dec. 2026, and its <a href="https://www.strathcona.ca/transportation-roads/transportation/schedules-routes/holiday-services/">holiday service page</a>. Conditions: <a href="https://weather.gc.ca/warnings/index_e.html?prov=ab">Environment Canada</a> (alerts, air quality) and Open-Meteo (temperature), for Sherwood Park.</p>
@@ -337,12 +337,12 @@
 
 <section class="card" id="card" aria-hidden="true"></section>
 
-<!-- BUMP ?v= ON EVERY CHANGE to these files. Without it a browser can pair this page with an older saved
-     copy of a script, and the lists come up empty (this happened on 2026-11-15). -->
-<script src="places.js?v=21"></script>
-<script src="boundary.js?v=21"></script>
-<script src="calendar.js?v=21"></script>
-<script src="finder.js?v=21"></script>
+<!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
+<script src="settings.js?v=7745f9fd"></script>
+<script src="places.js?v=7745f9fd"></script>
+<script src="boundary.js?v=7745f9fd"></script>
+<script src="calendar.js?v=7745f9fd"></script>
+<script src="finder.js?v=7745f9fd"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -350,6 +350,27 @@
   const wide = matchMedia("(min-width: 60rem)");
   const byId = Object.fromEntries(PLACES.map((p) => [p.id, p]));
   const picker = $("at");
+
+  // ---- Features: each one is switched on or off in settings.js, and the bigger ones are a file in features/. ----
+  // A feature file calls App.use({ ... }) with the moments it wants to answer. The page asks at each moment and uses the first
+  // answer, or its own plain version when nobody answers. A feature that breaks is skipped, so it can never empty the page.
+  const on = (name) => !!SETTINGS.features[name]?.on;
+  const App = {
+    parts: [],
+    use(part) {
+      if (part.css) document.head.append(Object.assign(document.createElement("style"), { textContent: part.css }));
+      this.parts.push(part);
+      try { part.start?.(this.now()); } catch (e) { console.error(e); }
+    },
+    ask(moment, ...args) {
+      for (const p of this.parts) {
+        try { const a = p[moment]?.(...args, this.now()); if (a !== undefined) return a; } catch (e) { console.error(e); }
+      }
+    },
+    // What a feature may read. render redraws the page.
+    now: () => ({ at: moment(), isNow: !picker.value, need, view, loc, way, info, esc, telUrl, dirUrl, where, render }),
+  };
+  const moment = () => (picker.value ? Finder.momentFromLocal(picker.value) : Finder.momentNow());
 
   let view = "day";    // "day" | "night"
   let need = "cold";   // what the person needs shelter from: a key of NEED
@@ -401,7 +422,7 @@
       `<p class="more">${esc(where(pl))}${pl.note ? "<br>" + esc(pl.note) : ""}${pl.generator ? "<br>Has a backup generator." : ""}${pl.phone ? "<br>" + esc(pl.phone) : ""}</p>` +
       `<p class="acts"><a class="go" href="${dirUrl(pl)}" target="_blank" rel="noopener">Directions</a>` +
       (pl.phone ? `<a href="${telUrl(pl.phone)}" aria-label="Call ${esc(pl.name)}">Call</a>` : "") +
-      `<button type="button" class="linkbtn" data-send="${pl.id}" aria-label="Send ${esc(pl.name)} to a phone">Send</button></p>` +
+      (on("send") ? `<button type="button" class="linkbtn" data-send="${pl.id}" aria-label="Send ${esc(pl.name)} to a phone">Send</button>` : "") + `</p>` +
       `</div></li>`;
   }
 
@@ -415,7 +436,7 @@
         (maybe ? `<p class="sign-line">Closer, but call first: <button type="button" class="linkbtn" data-show="${maybe.place.id}">${esc(maybe.place.name)}</button>, ${Finder.fmtDistance(maybe.km)}</p>` : "") +
         `<p class="sign-acts"><a class="btn" href="${dirUrl(pl, way && way.mode)}" target="_blank" rel="noopener">Start in Maps</a>` +
         (pl.phone ? `<a class="btn ghost" href="${telUrl(pl.phone)}">Call</a>` : "") +
-        `<button type="button" class="btn ghost" data-send="${pl.id}">Send</button></p></div></div>`;
+        (on("send") ? `<button type="button" class="btn ghost" data-send="${pl.id}">Send</button>` : "") + `</p></div></div>`;
     }
     return `<div class="sign dark"><div><p class="sign-name">Nothing is open right now</p>` +
       (soonest ? `<p class="sign-line">Soonest: ${esc(soonest.place.name)}. ${esc(Finder.fmtOpens(soonest.opens))}</p>` : "") +
@@ -438,7 +459,7 @@
 
   function render() {
     const isNow = !picker.value;
-    const at = isNow ? Finder.momentNow() : Finder.momentFromLocal(picker.value);
+    const at = moment();
     // The places confirmed for this need. If nobody has confirmed any, every public building is listed and we say so.
     const pool = Finder.pool(PLACES, need);
     const s = Finder.summarize(pool.list, at, loc);
@@ -573,7 +594,7 @@
     const key = L.control({ position: "bottomleft" });
     key.onAdd = () => (legend = L.DomUtil.create("div", "legend"));
     key.addTo(map);
-    if ("caches" in window && location.protocol !== "file:") {
+    if (on("savedMap") && "caches" in window && location.protocol !== "file:") {
       const saver = L.control({ position: "topright" });
       saver.onAdd = () => { mapNote = L.DomUtil.create("div", "savemap"); L.DomEvent.disableClickPropagation(mapNote); mapNote.addEventListener("click", onMapNote); return mapNote; };
       saver.addTo(map);
@@ -773,8 +794,7 @@
     render();
     if (!picked && want) frame();
   }
-  loadNow();
-  setInterval(loadNow, 15 * 60000);
+  if (on("conditions")) { loadNow(); setInterval(loadNow, 15 * 60000); }
   function mapReady() { initMap(); render(); frame(); useSavedMap(); }
 
   // ---- The county map, saved on the phone. One 11 MB file holds the roads, street names and buildings of the whole county. ----
@@ -783,7 +803,7 @@
   // The file is cut from OpenStreetMap data packaged by Protomaps (both open), with: pmtiles extract <daily build> --bbox=... --maxzoom=14
   const MAP_FILE = "county-map.pmtiles", MAP_CACHE = "shelters-map-v1", MAP_SIZE = "11 MB";
   const COUNTY_BOX = [[53.33, -113.45], [53.92, -112.8]];
-  const loadScript = (src) => new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.append(s); });
+  const loadScript = (src) => new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.async = false; s.onload = ok; s.onerror = fail; document.head.append(s); });
   function paintMapNote(saved, text) {
     if (!mapNote) return;
     mapNote.innerHTML = text || (saved ? `Map saved on this device. <button type="button" class="linkbtn" id="unsave">Remove</button>` : `<button type="button" class="btn" id="savemap">Save map for offline (${MAP_SIZE})</button>`);
@@ -818,7 +838,7 @@
 
   // ---- The printed card: one page for a notice board or a front desk, for people with no phone or no data. ----
   // qr.svg is a fixed picture of the page's address, so printing needs no outside service.
-  const SITE = "sarthak-sharma2003.github.io/climate-shelters";
+  const SITE = SETTINGS.site.replace(/^https:\/\/|\/$/g, "");
   $("card").innerHTML = `<header><div><h1>Climate shelters in Strathcona County</h1>Public buildings you can go into to get out of the weather. Hours can change, so call before you go.</div>` +
     `<div class="qr"><img src="qr.svg" alt=""><span>See what is open now,<br>closest to you:<br><strong>${SITE}</strong></span></div></header>` +
     `<table><thead><tr><th>Place</th><th>Usual hours</th><th>Phone</th></tr></thead><tbody>` +
@@ -833,12 +853,18 @@
   // The open data feed (shelters.json) is still published, but the box no longer offers it as a paste-in option.
   const MCP_URL = "https://climate-shelters-mcp.strath-shelter.workers.dev/mcp"; // the published MCP server (mcp/worker.mjs, on Cloudflare Workers)
   if (MCP_URL) { $("ai-url").textContent = MCP_URL; $("ai-mcp").hidden = false; }
+  $("ai-sec").hidden = !on("connectAI");
+  $("staff").hidden = !on("staffPage");
   $("ai-open").addEventListener("click", () => $("ai").showModal());
   $("ai").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-copy]");
     if (!b) return;
     try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = "Copied"; } catch (err) { b.textContent = "Select and copy"; }
   });
+
+  // ---- Load the features that are switched on, in order, then draw the page again with them. ----
+  const V = document.querySelector('script[src^="settings.js"]').src.split("?")[1] || "";
+  Promise.all(Object.values(SETTINGS.features).filter((f) => f.on && f.file).map((f) => loadScript(`${f.file}?${V}`).catch(() => {}))).then(() => { render(); frame(); });
 
   // ---- Works with no connection: sw.js keeps a copy of this page and its data from the last visit. ----
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js");

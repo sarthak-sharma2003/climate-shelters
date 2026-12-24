@@ -177,9 +177,6 @@ assert.equal(F.compass(from("Sherwood Park"), byId("moyer")), "north-east");
 assert.equal(F.compass(from("Sherwood Park"), byId("olympiette")), "south-east");
 assert.equal(F.compass(byId("ardrossan"), from("Sherwood Park")), "west");
 
-// The open data feed is built from this same data. If places.js changed and the feed was not rebuilt, fail.
-assert.deepEqual(JSON.parse(require("node:fs").readFileSync(__dirname + "/shelters.json", "utf8")), require("./build-feed.js").feed(), "run: node build-feed.js");
-
 // The coverage page. Every night of an ordinary week still has hours with nothing open.
 assert.ok(F.weekGrid(PLACES).every((day) => day.includes(0)));
 // Drive-time coverage: Ardrossan is inside its own complex's 10-minute area, and South Cooking Lake is inside none.

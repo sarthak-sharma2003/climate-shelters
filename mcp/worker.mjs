@@ -8,10 +8,11 @@
 // (initialize, ping, tools/list, tools/call). Move to the official MCP SDK if it ever needs prompts, resources or streaming.
 import places from "../places.js";
 import F from "../finder.js";
+import SETTINGS from "../settings.js";
 
 const { PLACES, AREAS } = places;
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"]; // protocol versions this server speaks, newest first
-const PAGE = "https://sarthak-sharma2003.github.io/climate-shelters/";
+const PAGE = SETTINGS.site;
 const CARE = "This is a student prototype, not an official Strathcona County source. Hours can change, so call before going. Emergency: 911. Help finding services: 211.";
 const NEED_WORDS = { cold: "cold weather", heat: "heat", smoke: "wildfire smoke", power: "a power outage" };
 

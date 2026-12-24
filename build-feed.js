@@ -1,11 +1,9 @@
-// Builds shelters.json, the open data feed, from the same data the page uses. Run `node build-feed.js` after
-// changing places.js. finder.test.js fails if the saved feed no longer matches, so it cannot go stale unnoticed.
-const fs = require("node:fs");
+// Makes shelters.json, the open data feed, from the same data the page uses. `node build.js` writes it.
 const F = require("./finder.js");
 const { holidayDates } = require("./calendar.js");
 const { PLACES, CHECKED, CALLS } = require("./places.js");
 
-const SITE = "https://sarthak-sharma2003.github.io/climate-shelters/";
+const { site: SITE } = require("./settings.js");
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 const span = (h) => (h ? { opens: h[0], closes: h[1] } : "closed");
@@ -48,8 +46,4 @@ function feed() {
   };
 }
 
-if (require.main === module) {
-  fs.writeFileSync(__dirname + "/shelters.json", JSON.stringify(feed(), null, 2) + "\n");
-  console.log("wrote shelters.json");
-}
-module.exports = { feed };
+module.exports = { json: () => JSON.stringify(feed(), null, 2) + "\n" };

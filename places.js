@@ -1,12 +1,14 @@
 // Data for the climate shelter finder. Edit this file to update hours.
 //
-// TO ADD A PLACE: copy one { ... } block inside PLACES, change the details, and add lat and lng to it
+// TO CHANGE HOURS OR ADD A PLACE: edit this file on github.com and press Commit. That is the only step.
+// GitHub then checks the edit, rebuilds everything made from this file, and emails you if something is mistyped.
+// To add a place, copy one { ... } block inside PLACES, change the details, and add lat and lng to it
 // (in Google Maps, right-click the building and click the two numbers to copy them).
-// Save, and it shows up on the map, in the list and in "Find closest". Nothing else needs changing.
+// Working on a computer instead? Run `node build.js` and `node --test` before you commit.
+//
 // kind: "day" = a building people can shelter in while it is open, listed with its hours. "overnight" = an overnight shelter.
 // good: what the place is CONFIRMED as a shelter from: "cold", "heat", "smoke", "power" (a power outage).
 //       Leave it out and the place counts for cold only. Add e.g. good: ["cold", "heat"] once the county confirms it.
-// Run `node finder.test.js` afterwards: it fails if a pin lands outside the county or the hours are mistyped.
 //
 // hours: 7 entries, index 0 = Sunday ... 6 = Saturday.
 //        Each is ["HH:MM", "HH:MM"] in 24-hour time, or null for closed that day.

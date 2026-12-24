@@ -1,25 +1,47 @@
-# Runs the finder's self-check on every update, and once a week checks that the pages the hours came from still exist.
-# If either fails, GitHub emails the owner of this repository.
+# On every push: rebuild everything that is made from places.js, run the checks, and save the rebuilt files.
+# So a change to places.js made on github.com is one edit, and a mistyped one is caught before it is rebuilt.
+# If a check fails, GitHub emails whoever pushed.
 name: Checks
 on:
   push:
   schedule:
-    - cron: "0 15 * * 1" # Mondays, 8 a.m. in Alberta (15:00 UTC)
+    - cron: "0 15 * * 1" # Mondays, 9 a.m. in Alberta (15:00 UTC)
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency: checks-${{ github.ref }}
+
 jobs:
   self-check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to save the rebuilt files
+      pages: write    # to ask for a new deploy, because a push made by a workflow does not start one
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node finder.test.js
-      - run: node mcp/test.mjs
+      - run: node --test
+      - name: Drive-time areas for new places
+        run: node build-coverage.js --missing
+        continue-on-error: true # a public map server: if it is down, the coverage page says which place is missing
+      - run: node build.js
+      - run: node --test
+      - name: Save the rebuilt files
+        if: github.ref_name == github.event.repository.default_branch # on a branch, only check: saving there makes pull requests conflict
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet && [ -z "$(git status --porcelain)" ]; then echo "Nothing to rebuild."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Rebuild files made from places.js"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
 
   source-pages:
     if: github.event_name != 'push'
