@@ -9,7 +9,7 @@
 // (An earlier version saved "/?sim=smoke" and "/" as separate pages, and offline the oldest one could come back.)
 const CACHE = "shelters-v2";
 const SHELL = [
-  "./", "places.js", "boundary.js", "finder.js", "manifest.webmanifest", "icon.svg", "qr.svg",
+  "./", "places.js", "boundary.js", "calendar.js", "finder.js", "manifest.webmanifest", "icon.svg", "qr.svg",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
 ];
 const keyOf = (url) => url.origin + url.pathname;

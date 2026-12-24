@@ -6,19 +6,58 @@
     "A day shelter is open when the current Alberta time falls inside its hours for that day. Check dated_exceptions first.",
     "On a date in holidays_with_unknown_hours that has no dated exception, do not say a place is open. Say call first.",
     "A place with hours_published false has no confirmed hours. Say call first and give the phone number.",
+    "has_backup_generator does not mean the building opens in a power outage. Say call first.",
     "confirmed_for lists what the county has confirmed a place as a shelter from. Do not claim more than that.",
     "Always tell the person to call before going. In an emergency the number is 911. For help finding services it is 211."
   ],
   "web_page": "https://sarthak-sharma2003.github.io/climate-shelters/",
-  "hours_last_checked": "2026-11-15",
+  "hours_last_checked": "2026-12-24",
   "holidays_with_unknown_hours": [
+    "2026-01-01",
+    "2026-02-16",
+    "2026-04-03",
+    "2026-04-05",
+    "2026-05-18",
+    "2026-07-01",
+    "2026-08-03",
+    "2026-09-07",
+    "2026-09-30",
+    "2026-10-12",
+    "2026-11-11",
     "2026-12-24",
     "2026-12-25",
     "2026-12-26",
     "2026-12-31",
     "2027-01-01",
     "2027-02-15",
-    "2027-03-26"
+    "2027-03-26",
+    "2027-03-28",
+    "2027-05-24",
+    "2027-07-01",
+    "2027-08-02",
+    "2027-09-06",
+    "2027-09-30",
+    "2027-10-11",
+    "2027-11-11",
+    "2027-12-24",
+    "2027-12-25",
+    "2027-12-26",
+    "2027-12-31",
+    "2028-01-01",
+    "2028-02-21",
+    "2028-04-14",
+    "2028-04-16",
+    "2028-05-22",
+    "2028-07-01",
+    "2028-08-07",
+    "2028-09-04",
+    "2028-09-30",
+    "2028-10-09",
+    "2028-11-11",
+    "2028-12-24",
+    "2028-12-25",
+    "2028-12-26",
+    "2028-12-31"
   ],
   "day_shelters": [
     {
@@ -33,6 +72,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 7:30 a.m. to 9 p.m.",
@@ -69,6 +109,14 @@
           "closes": "18:00"
         }
       },
+      "dated_exceptions": {
+        "2026-12-27": "call first",
+        "2026-12-28": "call first",
+        "2026-12-29": "call first",
+        "2026-12-30": "call first",
+        "2027-01-02": "call first",
+        "2027-01-03": "call first"
+      },
       "source": "https://www.strathcona.ca/community-families/community-facilities/community-centre-county-hall/"
     },
     {
@@ -82,6 +130,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Thu: 9:30 a.m. to 9 p.m.",
@@ -143,6 +192,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 10:45 p.m.",
@@ -191,6 +241,7 @@
       "confirmed_for": [
         "cold weather"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 7:45 p.m.",
@@ -234,6 +285,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5 a.m. to 10:30 p.m.",
@@ -302,6 +354,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 10 p.m.",
@@ -361,6 +414,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 10 p.m.",
@@ -423,6 +477,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 9 p.m.",
@@ -479,6 +534,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Thu: 6:30 a.m. to 9 p.m.",
@@ -525,14 +581,53 @@
       "phone": "780-893-6680",
       "latitude": 53.52695,
       "longitude": -113.30642,
-      "note": "The county lists 6 a.m. to midnight for bookings, September to mid-May.",
+      "note": "Hours can change with bookings. Call before a late trip.",
       "confirmed_for": [
         "cold weather",
         "heat"
       ],
-      "hours_published": false,
-      "usual_hours": [],
-      "caution": "Public lobby access is not confirmed",
+      "has_backup_generator": true,
+      "hours_published": true,
+      "usual_hours": [
+        "Mon to Sun: 6 a.m. to midnight"
+      ],
+      "hours_by_day": {
+        "sunday": {
+          "opens": "06:00",
+          "closes": "24:00"
+        },
+        "monday": {
+          "opens": "06:00",
+          "closes": "24:00"
+        },
+        "tuesday": {
+          "opens": "06:00",
+          "closes": "24:00"
+        },
+        "wednesday": {
+          "opens": "06:00",
+          "closes": "24:00"
+        },
+        "thursday": {
+          "opens": "06:00",
+          "closes": "24:00"
+        },
+        "friday": {
+          "opens": "06:00",
+          "closes": "24:00"
+        },
+        "saturday": {
+          "opens": "06:00",
+          "closes": "24:00"
+        }
+      },
+      "seasonal_hours": [
+        {
+          "from": "05-15",
+          "to": "08-31",
+          "hours_by_day": "call first"
+        }
+      ],
       "source": "https://www.strathcona.ca/recreation-events/recreation-centres/sherwood-park-arena-and-sports-centre/"
     },
     {
@@ -546,6 +641,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": false,
       "usual_hours": [],
       "source": "https://www.strathcona.ca/recreation-events/recreation-centres/moyer-recreation-centre/"
@@ -557,13 +653,145 @@
       "phone": "780-400-3805",
       "latitude": 53.45993,
       "longitude": -113.19226,
+      "note": "Call, or check the drop-in calendar on the county's page.",
       "confirmed_for": [
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": false,
       "usual_hours": [],
+      "caution": "Hours depend on bookings",
       "source": "https://www.strathcona.ca/recreation-events/recreation-centres/strathcona-olympiette-centre/"
+    },
+    {
+      "name": "The Pointe Agricultural Event Centre",
+      "address": "53462 Range Road 225, Sherwood Park",
+      "area": "Sherwood Park",
+      "phone": "780-464-8110",
+      "latitude": 53.61009,
+      "longitude": -113.22248,
+      "note": "Closed to the public during private ticketed events. Call first.",
+      "confirmed_for": [
+        "cold weather"
+      ],
+      "has_backup_generator": true,
+      "hours_published": true,
+      "usual_hours": [
+        "Mon to Sun: 9 a.m. to 8 p.m."
+      ],
+      "hours_by_day": {
+        "sunday": {
+          "opens": "09:00",
+          "closes": "20:00"
+        },
+        "monday": {
+          "opens": "09:00",
+          "closes": "20:00"
+        },
+        "tuesday": {
+          "opens": "09:00",
+          "closes": "20:00"
+        },
+        "wednesday": {
+          "opens": "09:00",
+          "closes": "20:00"
+        },
+        "thursday": {
+          "opens": "09:00",
+          "closes": "20:00"
+        },
+        "friday": {
+          "opens": "09:00",
+          "closes": "20:00"
+        },
+        "saturday": {
+          "opens": "09:00",
+          "closes": "20:00"
+        }
+      },
+      "source": "https://www.strathcona.ca/community-families/community-facilities/the-pointe-agricultural-event-centre/"
+    },
+    {
+      "name": "Festival Place",
+      "address": "100 Festival Way, Sherwood Park",
+      "area": "Sherwood Park",
+      "phone": "780-464-2852",
+      "latitude": 53.52703,
+      "longitude": -113.30362,
+      "confirmed_for": [
+        "cold weather"
+      ],
+      "has_backup_generator": false,
+      "hours_published": true,
+      "usual_hours": [
+        "Mon: closed",
+        "Tue to Fri: 10 a.m. to 6 p.m.",
+        "Sat: 10 a.m. to 2 p.m.",
+        "Sun: closed"
+      ],
+      "hours_by_day": {
+        "sunday": "closed",
+        "monday": "closed",
+        "tuesday": {
+          "opens": "10:00",
+          "closes": "18:00"
+        },
+        "wednesday": {
+          "opens": "10:00",
+          "closes": "18:00"
+        },
+        "thursday": {
+          "opens": "10:00",
+          "closes": "18:00"
+        },
+        "friday": {
+          "opens": "10:00",
+          "closes": "18:00"
+        },
+        "saturday": {
+          "opens": "10:00",
+          "closes": "14:00"
+        }
+      },
+      "seasonal_hours": [
+        {
+          "from": "07-01",
+          "to": "08-31",
+          "hours_by_day": {
+            "sunday": "closed",
+            "monday": {
+              "opens": "10:00",
+              "closes": "18:00"
+            },
+            "tuesday": {
+              "opens": "10:00",
+              "closes": "18:00"
+            },
+            "wednesday": {
+              "opens": "12:00",
+              "closes": "20:00"
+            },
+            "thursday": "closed",
+            "friday": "closed",
+            "saturday": "closed"
+          }
+        }
+      ],
+      "dated_exceptions": {
+        "2026-12-24": "closed",
+        "2026-12-25": "closed",
+        "2026-12-26": {
+          "opens": "10:00",
+          "closes": "18:00"
+        },
+        "2026-12-31": {
+          "opens": "10:00",
+          "closes": "18:00"
+        },
+        "2027-01-01": "closed"
+      },
+      "source": "https://www.strathcona.ca/recreation-events/arts-and-culture/festival-place/"
     }
   ],
   "overnight_shelters": [
@@ -655,7 +883,7 @@
       "pets_allowed": false
     }
   ],
-  "overnight_note": "The county's cold-weather card lists no overnight shelter in Strathcona County. These are in Edmonton, on county bus routes. Last county bus to Edmonton: 11:15 p.m. Monday to Saturday, 7:15 p.m. Sunday. Holiday service differs.",
+  "overnight_note": "The county's cold-weather card lists no overnight shelter in Strathcona County. These are in Edmonton, on county bus routes. Last county bus to Edmonton: 11:15 p.m. Monday to Saturday, 7:15 p.m. Sunday. Some holidays have no service.",
   "phone_lines": [
     {
       "number": "911",
@@ -663,15 +891,19 @@
     },
     {
       "number": "211",
-      "for": "Help finding services, 24 hours"
-    },
-    {
-      "number": "780-464-4044",
-      "for": "Strathcona County Family and Community Services, weekdays"
+      "for": "Help finding services. 24 hours"
     },
     {
       "number": "780-467-7741",
-      "for": "RCMP non-emergency, 24 hours"
+      "for": "Worried about someone outside. RCMP non-emergency, 24 hours"
+    },
+    {
+      "number": "780-410-8686",
+      "for": "Security desk at the Community Centre, 401 Festival Lane. On site 24 hours"
+    },
+    {
+      "number": "780-464-4044",
+      "for": "Family and Community Services. Weekdays"
     }
   ]
 }

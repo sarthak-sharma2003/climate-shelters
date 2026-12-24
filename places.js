@@ -11,16 +11,15 @@
 // hours: 7 entries, index 0 = Sunday ... 6 = Saturday.
 //        Each is ["HH:MM", "HH:MM"] in 24-hour time, or null for closed that day.
 //        hours: null for the whole field means the source page publishes no building hours.
-// exceptions: "YYYY-MM-DD" -> ["HH:MM", "HH:MM"], or null for closed that day.
+// seasons: [{ from: "MM-DD", to: "MM-DD", hours }], for a place whose week changes part of the year. hours: null means call first.
+// exceptions: "YYYY-MM-DD" -> ["HH:MM", "HH:MM"], or null for closed that day, or "ask" when the source is unclear (call first).
+// generator: true = the county says the building has a backup generator. That is not a promise that it opens in an outage.
+// Holidays and bus times live in calendar.js.
 //
 // ponytail: hand-edited file. Move to a spreadsheet the county owns once it has an owner there.
 
-const CHECKED = "2026-11-15"; // date every entry below was last checked against its source
-
-// On these dates a place with no listed exception is shown as "call first", never as open.
-// ponytail: hand-listed for winter 2026-27 only. Extend each season, or switch to a holiday feed.
-// Dec 24 and Dec 31 are not statutory, but every county page that lists holiday hours changes them.
-const STAT_HOLIDAYS = ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31", "2027-01-01", "2027-02-15", "2027-03-26"];
+// Date the entries below were last checked against their source. An entry with its own `checked` date is older.
+const CHECKED = "2026-12-24";
 
 // [Sunday, Mon-Fri x5, Saturday]
 const wk = (weekday, sat, sun) => [sun, weekday, weekday, weekday, weekday, weekday, sat];
@@ -33,13 +32,16 @@ const PLACES = [
   {
     id: "community-centre", kind: "day", name: "Community Centre", area: "Sherwood Park",
     address: "401 Festival Lane, Sherwood Park", phone: "780-410-8505",
-    note: "Use the main north doors.",
+    note: "Use the main north doors.", generator: true,
     hours: wk(["07:30", "21:00"], ["08:00", "18:00"], ["10:00", "18:00"]),
+    // The county's holiday page closes the front desk and offices from 24 December to 3 January. It does not say
+    // whether the building itself stays open, so those days are "call first".
+    exceptions: Object.fromEntries(["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2027-01-02", "2027-01-03"].map((d) => [d, "ask"])),
     source: { label: "County page", url: "https://www.strathcona.ca/community-families/community-facilities/community-centre-county-hall/" },
   },
   {
     id: "library", kind: "day", name: "Strathcona County Library", area: "Sherwood Park",
-    address: "401 Festival Lane, Sherwood Park", phone: "780-410-8600",
+    address: "401 Festival Lane, Sherwood Park", phone: "780-410-8600", checked: "2026-11-15",
     hours: [["11:00", "17:00"], ["09:30", "21:00"], ["09:30", "21:00"], ["09:30", "21:00"], ["09:30", "21:00"], ["09:30", "20:00"], ["09:30", "17:00"]],
     exceptions: { "2026-12-24": null, "2026-12-25": null, "2026-12-26": null, "2026-12-27": null, "2026-12-31": ["09:30", "17:00"], "2027-01-01": null },
     source: { label: "Library page", url: "https://sclibrary.ca/locations/central/" },
@@ -63,7 +65,7 @@ const PLACES = [
   {
     id: "millennium", kind: "day", name: "Millennium Place", area: "Sherwood Park",
     address: "2000 Premier Way, Sherwood Park", phone: "780-416-3300",
-    note: "Lobby and common areas.",
+    note: "Lobby and common areas.", generator: true,
     hours: wk(["05:00", "22:30"], ["06:00", "21:00"], ["06:00", "21:00"]),
     exceptions: { "2026-12-24": ["10:00", "17:00"], "2026-12-25": null, "2026-12-26": ["10:00", "17:00"], "2026-12-31": ["10:00", "17:00"], "2027-01-01": ["10:00", "17:00"] },
     source: { label: "County page", url: REC + "millennium-place/" },
@@ -79,7 +81,7 @@ const PLACES = [
   {
     id: "ardrossan", kind: "day", name: "Ardrossan Recreation Complex", area: "Ardrossan",
     address: "80 1 Avenue, Ardrossan", phone: "780-400-2084",
-    note: "Lobby and common areas.",
+    note: "Lobby and common areas.", generator: true,
     hours: wk(["05:30", "22:00"], ["06:00", "21:00"], ["06:00", "21:00"]),
     exceptions: { "2026-12-24": null, "2026-12-25": null, "2026-12-26": ["09:00", "21:00"], "2026-12-31": ["10:00", "17:00"], "2027-01-01": null },
     source: { label: "County page", url: REC + "ardrossan-recreation-complex/" },
@@ -102,24 +104,43 @@ const PLACES = [
   {
     id: "sp-arena", kind: "day", name: "Sherwood Park Arena and Sports Centre", area: "Sherwood Park",
     address: "2015 Oak Street, Sherwood Park", phone: "780-893-6680",
-    // The county page lists 6 a.m. to midnight (September to mid-May), but ties the hours to bookings.
-    // Kept out of "open now" until the county confirms the lobby is open to the public at those times.
-    ask: "Public lobby access is not confirmed",
-    note: "The county lists 6 a.m. to midnight for bookings, September to mid-May.",
-    hours: null,
+    // The county page gives 6 a.m. to midnight from September to mid-May, and bookings only for the rest of the year.
+    // The county confirmed in November 2026 that the building is open to the public.
+    note: "Hours can change with bookings. Call before a late trip.", generator: true,
+    hours: wk(["06:00", "24:00"], ["06:00", "24:00"], ["06:00", "24:00"]),
+    seasons: [{ from: "05-15", to: "08-31", hours: null }],
     source: { label: "County page", url: REC + "sherwood-park-arena-and-sports-centre/" },
   },
   {
     id: "moyer", kind: "day", name: "Moyer Recreation Centre", area: "Josephburg",
-    address: "4 - 54569 Range Road 215", phone: "780-998-7022",
+    address: "4 - 54569 Range Road 215", phone: "780-998-7022", generator: true,
     hours: null,
     source: { label: "County page", url: REC + "moyer-recreation-centre/" },
   },
   {
     id: "olympiette", kind: "day", name: "Strathcona Olympiette Centre", area: "Fultonvale",
-    address: "25 - 52029 Range Road 224", phone: "780-400-3805",
+    address: "25 - 52029 Range Road 224", phone: "780-400-3805", generator: true,
+    ask: "Hours depend on bookings", note: "Call, or check the drop-in calendar on the county's page.",
     hours: null,
     source: { label: "County page", url: REC + "strathcona-olympiette-centre/" },
+  },
+
+  // ---- Confirmed by the county in November 2026 as open to the public. Not on the cold-weather card. ----
+  {
+    id: "pointe", kind: "day", name: "The Pointe Agricultural Event Centre", area: "Sherwood Park",
+    address: "53462 Range Road 225, Sherwood Park", phone: "780-464-8110", generator: true,
+    // The county told us 9 a.m. to 9 p.m. Its web page says 9 a.m. to 8 p.m. The earlier closing time is the safe one.
+    note: "Closed to the public during private ticketed events. Call first.",
+    hours: wk(["09:00", "20:00"], ["09:00", "20:00"], ["09:00", "20:00"]),
+    source: { label: "County page", url: "https://www.strathcona.ca/community-families/community-facilities/the-pointe-agricultural-event-centre/" },
+  },
+  {
+    id: "festival-place", kind: "day", name: "Festival Place", area: "Sherwood Park",
+    address: "100 Festival Way, Sherwood Park", phone: "780-464-2852",
+    hours: [null, null, ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "14:00"]],
+    seasons: [{ from: "07-01", to: "08-31", hours: [null, ["10:00", "18:00"], ["10:00", "18:00"], ["12:00", "20:00"], null, null, null] }],
+    exceptions: { "2026-12-24": null, "2026-12-25": null, "2026-12-26": ["10:00", "18:00"], "2026-12-31": ["10:00", "18:00"], "2027-01-01": null },
+    source: { label: "County page", url: "https://www.strathcona.ca/recreation-events/arts-and-culture/festival-place/" },
   },
 
   // ---- Overnight shelters, all in Edmonton, exactly as listed on the county's card ----
@@ -154,6 +175,8 @@ const COORDS = {
   "sp-arena": [53.52695, -113.30642],
   "moyer": [53.71300, -113.07014],
   "olympiette": [53.45993, -113.19226],
+  "pointe": [53.61009, -113.22248], // from the map link on the county's page
+  "festival-place": [53.52703, -113.30362],
   "herb-jamison": [53.54879, -113.49245],
   "karis": [53.54479, -113.50527],
   "bruce-reith": [53.55001, -113.49129],
@@ -167,7 +190,7 @@ const COORDS = {
 };
 for (const p of PLACES) if (COORDS[p.id]) [p.lat, p.lng] = COORDS[p.id]; // a new place can carry its own lat and lng instead
 
-// Every warm place here comes from the county's cold-weather card, so cold is the only thing confirmed so far.
+// Every day place is on the county's cold-weather card or confirmed by the county as open to the public, so all count for cold.
 for (const p of PLACES) if (p.kind === "day" && !p.good) p.good = ["cold"];
 
 // Heat: the county's "Dealing with a heat wave" page (strathcona.ca/council-county/news/heat-wave/, checked 2026-11-16)
@@ -175,6 +198,16 @@ for (const p of PLACES) if (p.kind === "day" && !p.good) p.good = ["cold"];
 // areas" as places to cool down during business hours. Ordze is not named.
 const HEAT_PAGE = ["community-centre", "library", "bethel", "millennium", "glen-allan", "ardrossan", "emerald-hills", "kinsmen", "sp-arena", "moyer", "olympiette"];
 for (const p of PLACES) if (HEAT_PAGE.includes(p.id)) p.good = [...p.good, "heat"];
+
+// Who to call, in the order the page shows them. weekdays: true = no answer on weekends and holidays.
+// closed: dates the line is closed beyond that, from the county's holiday page.
+const CALLS = [
+  { number: "911", text: "Emergency." },
+  { number: "211", text: "Help finding services. 24 hours." },
+  { number: "780-467-7741", text: "Worried about someone outside. RCMP non-emergency, 24 hours." },
+  { number: "780-410-8686", text: "Security desk at the Community Centre, 401 Festival Lane. On site 24 hours." },
+  { number: "780-464-4044", text: "Family and Community Services. Weekdays.", weekdays: true, closed: { from: "2026-12-24", to: "2027-01-03" } },
+];
 
 // Hamlet names the address search answers without going online: Sherwood Park and the county's hamlets.
 const AREAS = [
@@ -190,4 +223,4 @@ const AREAS = [
   { name: "South Cooking Lake", lat: 53.4115, lng: -113.1210 },
 ];
 
-if (typeof module !== "undefined") module.exports = { PLACES, STAT_HOLIDAYS, CHECKED, AREAS };
+if (typeof module !== "undefined") module.exports = { PLACES, CHECKED, AREAS, CALLS };
