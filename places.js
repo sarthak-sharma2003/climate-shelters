@@ -1,26 +1,25 @@
 // Data for the climate shelter finder. Edit this file to update hours.
 //
-// TO ADD A PLACE: copy one { ... } block inside PLACES, change the details, and add lat and lng to it
+// TO CHANGE HOURS OR ADD A PLACE: edit this file on github.com and press Commit. That is the only step.
+// GitHub then checks the edit, rebuilds everything made from this file, and emails you if something is mistyped.
+// To add a place, copy one { ... } block inside PLACES, change the details, and add lat and lng to it
 // (in Google Maps, right-click the building and click the two numbers to copy them).
-// Save, and it shows up on the map, in the list and in "Find closest". Nothing else needs changing.
+// Working on a computer instead? Run `node build.js` and `node --test` before you commit.
+//
 // kind: "day" = a building people can shelter in while it is open, listed with its hours. "overnight" = an overnight shelter.
 // good: what the place is CONFIRMED as a shelter from: "cold", "heat", "smoke", "power" (a power outage).
 //       Leave it out and the place counts for cold only. Add e.g. good: ["cold", "heat"] once the county confirms it.
-// Run `node finder.test.js` afterwards: it fails if a pin lands outside the county or the hours are mistyped.
 //
 // hours: 7 entries, index 0 = Sunday ... 6 = Saturday.
 //        Each is ["HH:MM", "HH:MM"] in 24-hour time, or null for closed that day.
 //        hours: null for the whole field means the source page publishes no building hours.
 // exceptions: "YYYY-MM-DD" -> ["HH:MM", "HH:MM"], or null for closed that day.
 //
+// Holidays and bus times live in calendar.js.
+//
 // ponytail: hand-edited file. Move to a spreadsheet the county owns once it has an owner there.
 
 const CHECKED = "2026-11-15"; // date every entry below was last checked against its source
-
-// On these dates a place with no listed exception is shown as "call first", never as open.
-// ponytail: hand-listed for winter 2026-27 only. Extend each season, or switch to a holiday feed.
-// Dec 24 and Dec 31 are not statutory, but every county page that lists holiday hours changes them.
-const STAT_HOLIDAYS = ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31", "2027-01-01", "2027-02-15", "2027-03-26"];
 
 // [Sunday, Mon-Fri x5, Saturday]
 const wk = (weekday, sat, sun) => [sun, weekday, weekday, weekday, weekday, weekday, sat];
@@ -176,6 +175,14 @@ for (const p of PLACES) if (p.kind === "day" && !p.good) p.good = ["cold"];
 const HEAT_PAGE = ["community-centre", "library", "bethel", "millennium", "glen-allan", "ardrossan", "emerald-hills", "kinsmen", "sp-arena", "moyer", "olympiette"];
 for (const p of PLACES) if (HEAT_PAGE.includes(p.id)) p.good = [...p.good, "heat"];
 
+// Who to call, in the order the page shows them.
+const CALLS = [
+  { number: "911", text: "Emergency." },
+  { number: "211", text: "Help finding services. 24 hours." },
+  { number: "780-464-4044", text: "Family and Community Services. Weekdays." },
+  { number: "780-467-7741", text: "Worried about someone outside. RCMP non-emergency, 24 hours." },
+];
+
 // Hamlet names the address search answers without going online: Sherwood Park and the county's hamlets.
 const AREAS = [
   { name: "Sherwood Park", lat: 53.5257, lng: -113.2966 },
@@ -190,4 +197,4 @@ const AREAS = [
   { name: "South Cooking Lake", lat: 53.4115, lng: -113.1210 },
 ];
 
-if (typeof module !== "undefined") module.exports = { PLACES, STAT_HOLIDAYS, CHECKED, AREAS };
+if (typeof module !== "undefined") module.exports = { PLACES, CHECKED, AREAS, CALLS };

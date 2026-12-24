@@ -1,5 +1,6 @@
 // Builds coverage-data.js for the coverage page: how much of the county is within a short drive of a shelter.
-// Run `node build-coverage.js` after adding or moving a place. It needs a connection.
+// Run `node build-coverage.js` to redo all of it, or add --missing to do only the places that have no drive area yet, or
+// have moved out of theirs. GitHub runs it with --missing on every push. It needs a connection.
 //
 // Drive-time areas come from Valhalla, an open-source router, on the public server run by FOSSGIS.
 // Population comes from Strathcona County's 2024 municipal census, by enumeration area, from the county's open data.
@@ -16,8 +17,11 @@ const round = (n) => Math.round(n * 1e4) / 1e4;
 
 (async () => {
   const day = PLACES.filter((p) => p.kind === "day");
-  const areas = {};
-  for (const p of day) {
+  const had = process.argv.includes("--missing") ? require("./coverage-data.js").COVERAGE.areas : {};
+  const areas = Object.fromEntries(day.filter((p) => had[p.id] && F.inside(p, had[p.id])).map((p) => [p.id, had[p.id]]));
+  const todo = day.filter((p) => !areas[p.id]);
+  if (!todo.length) return console.log("every place already has a drive-time area");
+  for (const p of todo) {
     const q = { locations: [{ lat: p.lat, lon: p.lng }], costing: "auto", contours: [{ time: MINUTES }], polygons: true, generalize: 60 };
     const res = await fetch("https://valhalla1.openstreetmap.de/isochrone?json=" + encodeURIComponent(JSON.stringify(q)), { headers: { "User-Agent": "climate-shelter-finder-coverage" } });
     const g = (await res.json()).features[0].geometry;
