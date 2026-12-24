@@ -25,11 +25,12 @@ function qr(text) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${dots.join("")}"/></svg>\n`;
 }
 
-// Every generated file, as { path: contents }. A new generator adds one line here.
+// Every generated file, as { path: contents }, or null when it should not exist. A new generator adds one line here.
 const files = () => ({
   "qr.svg": qr(require("./settings.js").site + "?qr"), // the one QR code, for posters and printed lists. ?qr saves the map too
   "shelters.json": require("./build-feed.js").json(),
-  ...stamp("index.html"),
+  "index.html": require("./build-pages.js").frontPage(stamp("index.html")["index.html"]),
+  ...require("./build-pages.js").files(),
   ...stamp("coverage.html"),
   ...stamp("poster.html"),
 });
@@ -38,9 +39,12 @@ if (require.main === module) {
   const check = process.argv.includes("--check"), stale = [];
   for (const [file, text] of Object.entries(files())) {
     const at = path.join(ROOT, file);
-    if (fs.existsSync(at) && fs.readFileSync(at, "utf8") === text) continue;
+    const now = fs.existsSync(at) ? fs.readFileSync(at, "utf8") : null;
+    if (now === text) continue;
     stale.push(file);
-    if (!check) { fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at, text); }
+    if (check) continue;
+    if (text === null) fs.rmSync(at); // a page whose feature was switched off
+    else { fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at, text); }
   }
   console.log(stale.length ? `${check ? "out of date" : "wrote"}: ${stale.join(", ")}` : "everything is up to date");
   if (check && stale.length) process.exit(1);
