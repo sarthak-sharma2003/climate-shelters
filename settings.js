@@ -11,6 +11,8 @@
       tonight: { on: true, file: "features/tonight.js" }, // what to do when nothing is open
       outage: { on: true, file: "features/outage.js" },   // power outage: buildings with a generator first
       firstScreen: { on: true, file: "features/first-screen.js" }, // open buildings before the map on a phone
+      printList: { on: true, file: "features/print-list.js" }, // "Print my list" for one address, with the QR code
+      qrVisit: { on: true, file: "features/qr-visit.js" },     // scanning the QR code also saves the map on the phone
       conditions: { on: true }, // weather, air quality and alerts strip
       savedMap: { on: true },   // "Save map for offline"
       send: { on: true },       // send a shelter's details to a phone
