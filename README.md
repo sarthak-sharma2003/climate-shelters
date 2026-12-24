@@ -6,6 +6,8 @@ This is a student prototype for a University of Alberta course. It is not an off
 
 **Live page:** https://sarthak-sharma2003.github.io/climate-shelters/
 
+**What each feature is for:** [FEATURES.md](FEATURES.md)
+
 ## Keep it up to date
 
 | To do this | Edit this file | Then |
