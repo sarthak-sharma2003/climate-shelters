@@ -14,6 +14,7 @@
       firstScreen: { on: true, file: "features/first-screen.js" }, // open buildings before the map on a phone
       printList: { on: true, file: "features/print-list.js" }, // "Print my list" for one address, with the QR code
       qrVisit: { on: true, file: "features/qr-visit.js" },     // scanning the QR code also saves the map on the phone
+      countyChanged: { on: true, file: "features/county-changed.js" }, // "call first" when the nightly check finds a change
       plainPages: { on: true }, // /cold/, /heat/ and the rest, which search engines and AI can read (build-pages.js)
       conditions: { on: true }, // weather, air quality and alerts strip
       savedMap: { on: true },   // "Save map for offline"

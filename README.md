@@ -19,6 +19,14 @@ You can do all of this on github.com with the pencil button. If something is mis
 
 On your own computer, run `node build.js` and then `node --test`.
 
+## When the county changes something
+
+Every night GitHub reads the county's own pages and compares the hours with last time (`check-county.js`). If one changed, it opens an issue that names the building and shows the old and new lines, and GitHub emails you. Until you close the issue, the page asks people to call that place first.
+
+1. Open the link in the issue and look at the county's page.
+2. If our page is now wrong, edit `places.js`.
+3. Close the issue. That tells the check you have dealt with it.
+
 ## How it fits together
 
 - `places.js`, `calendar.js` and `settings.js` hold everything a person edits.

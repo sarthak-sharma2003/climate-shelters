@@ -345,11 +345,11 @@
 </dialog>
 
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=9ec42c6a"></script>
-<script src="places.js?v=9ec42c6a"></script>
-<script src="boundary.js?v=9ec42c6a"></script>
-<script src="calendar.js?v=9ec42c6a"></script>
-<script src="finder.js?v=9ec42c6a"></script>
+<script src="settings.js?v=416d3187"></script>
+<script src="places.js?v=416d3187"></script>
+<script src="boundary.js?v=416d3187"></script>
+<script src="calendar.js?v=416d3187"></script>
+<script src="finder.js?v=416d3187"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -428,6 +428,7 @@
       (tags ? `<p>${tags}</p>` : "") +
       (i.line ? `<p class="status">${esc(i.line)}</p>` : "") +
       (i.state === "open" ? extra("rowLine", "note", { place: pl, ...i }) : "") +
+      extra("flag", "note", pl) +
       `<p class="more">${esc(where(pl))}${pl.note ? "<br>" + esc(pl.note) : ""}${pl.generator ? "<br>Has a backup generator." : ""}${pl.phone ? "<br>" + esc(pl.phone) : ""}</p>` +
       `<p class="acts"><a class="go" href="${dirUrl(pl)}" target="_blank" rel="noopener">Directions</a>` +
       (pl.phone ? `<a href="${telUrl(pl.phone)}" aria-label="Call ${esc(pl.name)}">Call</a>` : "") +
@@ -447,6 +448,7 @@
         (card ? `<p class="sign-line">${esc(card)}</p>` : "") +
         (!wayKey ? "" : `<p class="sign-way">${!way ? "Finding the way…" : way.text ? "About " + esc(way.text) + (way.saved ? " (saved earlier)" : "") : `No route without a connection. Head ${Finder.compass(loc, pl)}, ${Finder.fmtDistance(x.km)} in a straight line.`}</p>`) +
         extra("cardLine", "sign-line", x, open) +
+        extra("flag", "sign-line", pl) +
         (maybe ? `<p class="sign-line">Closer, but call first: <button type="button" class="linkbtn" data-show="${maybe.place.id}">${esc(maybe.place.name)}</button>, ${Finder.fmtDistance(maybe.km)}</p>` : "") +
         `<p class="sign-acts"><a class="btn" href="${dirUrl(pl, way && way.mode)}" target="_blank" rel="noopener">Start in Maps</a>` +
         (pl.phone ? `<a class="btn ghost" href="${telUrl(pl.phone)}">Call</a>` : "") +
