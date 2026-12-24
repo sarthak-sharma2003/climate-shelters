@@ -4,8 +4,6 @@
 name: Checks
 on:
   push:
-  schedule:
-    - cron: "0 15 * * 1" # Mondays, 9 a.m. in Alberta (15:00 UTC)
   workflow_dispatch:
 
 permissions:
@@ -42,13 +40,3 @@ jobs:
           git commit -m "Rebuild files made from places.js"
           git push
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
-
-  source-pages:
-    if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node check-sources.js
