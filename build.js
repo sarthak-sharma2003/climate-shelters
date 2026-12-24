@@ -28,6 +28,7 @@ function qr(text) {
 // Every generated file, as { path: contents }, or null when it should not exist. A new generator adds one line here.
 const files = () => ({
   "qr.svg": qr(require("./settings.js").site + "?qr"), // the one QR code, for posters and printed lists. ?qr saves the map too
+  "data.json": JSON.stringify({ PLACES: require("./places.js").PLACES }) + "\n", // what the AI connector reads, so changed hours reach it with no redeploy
   "shelters.json": require("./build-feed.js").json(),
   "index.html": require("./build-pages.js").frontPage(stamp("index.html")["index.html"]),
   ...require("./build-pages.js").files(),
