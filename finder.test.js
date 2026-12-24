@@ -72,6 +72,9 @@ assert.ok(!match("women").includes("herb-jamison") && match("women").includes("w
 assert.deepEqual(match("youth"), ["yess"]);
 assert.deepEqual(match("pets"), ["carepoint"]);
 
+// Backup generators, as the county listed them in November 2026.
+assert.deepEqual(PLACES.filter((p) => p.generator).map((p) => p.id).sort(), ["ardrossan", "community-centre", "millennium", "moyer", "olympiette", "sp-arena"]);
+
 // Time formatting, and the device's own time zone must not matter.
 assert.equal(F.fmtTime(21 * 60), "9 p.m.");
 assert.equal(F.fmtTime(22 * 60 + 45), "10:45 p.m.");

@@ -6,6 +6,7 @@
     "A day shelter is open when the current Alberta time falls inside its hours for that day. Check dated_exceptions first.",
     "On a date in holidays_with_unknown_hours that has no dated exception, do not say a place is open. Say call first.",
     "A place with hours_published false has no confirmed hours. Say call first and give the phone number.",
+    "has_backup_generator does not mean the building opens in a power outage. Say call first.",
     "confirmed_for lists what the county has confirmed a place as a shelter from. Do not claim more than that.",
     "Always tell the person to call before going. In an emergency the number is 911. For help finding services it is 211."
   ],
@@ -33,6 +34,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 7:30 a.m. to 9 p.m.",
@@ -82,6 +84,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Thu: 9:30 a.m. to 9 p.m.",
@@ -143,6 +146,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 10:45 p.m.",
@@ -191,6 +195,7 @@
       "confirmed_for": [
         "cold weather"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 7:45 p.m.",
@@ -234,6 +239,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5 a.m. to 10:30 p.m.",
@@ -302,6 +308,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 10 p.m.",
@@ -361,6 +368,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 10 p.m.",
@@ -423,6 +431,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Fri: 5:30 a.m. to 9 p.m.",
@@ -479,6 +488,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": false,
       "hours_published": true,
       "usual_hours": [
         "Mon to Thu: 6:30 a.m. to 9 p.m.",
@@ -530,6 +540,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": false,
       "usual_hours": [],
       "caution": "Public lobby access is not confirmed",
@@ -546,6 +557,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": false,
       "usual_hours": [],
       "source": "https://www.strathcona.ca/recreation-events/recreation-centres/moyer-recreation-centre/"
@@ -561,6 +573,7 @@
         "cold weather",
         "heat"
       ],
+      "has_backup_generator": true,
       "hours_published": false,
       "usual_hours": [],
       "source": "https://www.strathcona.ca/recreation-events/recreation-centres/strathcona-olympiette-centre/"

@@ -17,6 +17,7 @@ function feed() {
       "A day shelter is open when the current Alberta time falls inside its hours for that day. Check dated_exceptions first.",
       "On a date in holidays_with_unknown_hours that has no dated exception, do not say a place is open. Say call first.",
       "A place with hours_published false has no confirmed hours. Say call first and give the phone number.",
+      "has_backup_generator does not mean the building opens in a power outage. Say call first.",
       "confirmed_for lists what the county has confirmed a place as a shelter from. Do not claim more than that.",
       "Always tell the person to call before going. In an emergency the number is 911. For help finding services it is 211.",
     ],
@@ -26,6 +27,7 @@ function feed() {
     day_shelters: PLACES.filter((p) => p.kind === "day").map((p) => ({
       ...base(p),
       confirmed_for: p.good.map((g) => F.NEEDS[g].toLowerCase()),
+      has_backup_generator: !!p.generator,
       hours_published: !!p.hours,
       usual_hours: F.weekLines(p),
       ...(p.hours ? { hours_by_day: Object.fromEntries(DAYS.map((d, i) => [d, p.hours[i] ? { opens: p.hours[i][0], closes: p.hours[i][1] } : "closed"])) } : {}),

@@ -318,7 +318,7 @@
       <p id="staff">County staff: <a href="coverage.html">see where the gaps are</a>.</p>
       <details>
         <summary>Sources and privacy</summary>
-        <p>Places, shelters and phone numbers: the county's cold-weather card (Oct. 2026). Heat: the county's <a href="https://www.strathcona.ca/council-county/news/heat-wave/">heat-wave page</a>. Hours: <a href="https://www.strathcona.ca/recreation-events/recreation-centres/">county facility pages</a> and the <a href="https://sclibrary.ca/locations/central/">library's page</a>, checked <span id="checked"></span>. A place is only shown as a shelter from something the county has confirmed. Holidays with no published hours show as "Call first". Distances are straight-line. Offline map: OpenStreetMap data, packaged by Protomaps. Bus times: Strathcona County Transit's schedule feed, valid to 12 Dec. 2026. Conditions: <a href="https://weather.gc.ca/warnings/index_e.html?prov=ab">Environment Canada</a> (alerts, air quality) and Open-Meteo (temperature), for Sherwood Park.</p>
+        <p>Places, shelters and phone numbers: the county's cold-weather card (Oct. 2026). Heat: the county's <a href="https://www.strathcona.ca/council-county/news/heat-wave/">heat-wave page</a>. Backup generators: Strathcona County, Nov. 2026. Hours: <a href="https://www.strathcona.ca/recreation-events/recreation-centres/">county facility pages</a> and the <a href="https://sclibrary.ca/locations/central/">library's page</a>, checked <span id="checked"></span>. A place is only shown as a shelter from something the county has confirmed. Holidays with no published hours show as "Call first". Distances are straight-line. Offline map: OpenStreetMap data, packaged by Protomaps. Bus times: Strathcona County Transit's schedule feed, valid to 12 Dec. 2026. Conditions: <a href="https://weather.gc.ca/warnings/index_e.html?prov=ab">Environment Canada</a> (alerts, air quality) and Open-Meteo (temperature), for Sherwood Park.</p>
         <p>Your location stays on this device, with two exceptions: the route is drawn by routing.openstreetmap.de, and a typed address is looked up by nominatim.openstreetmap.org. Map images come from OpenStreetMap, which can see roughly which area the map shows. Your last location and route are kept on this device only, so the way still shows with no signal: until the tab closes, or for 12 hours if you added this page to your home screen. "Clear" removes them.</p>
       </details>
     </footer>
@@ -338,11 +338,11 @@
 <section class="card" id="card" aria-hidden="true"></section>
 
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=cf7222d9"></script>
-<script src="places.js?v=cf7222d9"></script>
-<script src="boundary.js?v=cf7222d9"></script>
-<script src="calendar.js?v=cf7222d9"></script>
-<script src="finder.js?v=cf7222d9"></script>
+<script src="settings.js?v=4c5ca348"></script>
+<script src="places.js?v=4c5ca348"></script>
+<script src="boundary.js?v=4c5ca348"></script>
+<script src="calendar.js?v=4c5ca348"></script>
+<script src="finder.js?v=4c5ca348"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -414,14 +414,14 @@
   // A card is short on purpose: name, status, distance, two actions. Address, note and phone show once it is picked.
   function row(pl) {
     const i = info[pl.id], open = selected === pl.id;
-    const tags = (pl.good || []).filter((g) => g !== "cold").map((g) => `<span class="tag">${NEED[g].label}</span>`).join("") + (pl.only ? `<span class="tag">${{ men: "Men only", women: "Women only", youth: "Youth" }[pl.only]}</span>` : "") + (pl.pets ? `<span class="tag">Pets allowed</span>` : "");
+    const tags = (pl.good || []).filter((g) => g !== "cold").map((g) => `<span class="tag">${NEED[g].label}</span>`).join("") + (pl.only ? `<span class="tag">${{ men: "Men only", women: "Women only", youth: "Youth" }[pl.only]}</span>` : "") + (pl.pets ? `<span class="tag">Pets allowed</span>` : "") + (pl.generator && need === "power" ? `<span class="tag">Backup generator</span>` : "");
     return `<li class="row ${i.state}${open ? " sel" : ""}" data-id="${pl.id}">${ICON[i.state]}<div>` +
       `<div class="row-top"><h3><button type="button" class="name" data-show="${pl.id}" aria-expanded="${open}">${esc(pl.name)}</button></h3>` +
       (i.km != null ? `<span class="km">${Finder.fmtDistance(i.km)}</span>` : "") + `</div>` +
       (tags ? `<p>${tags}</p>` : "") +
       (i.line ? `<p class="status">${esc(i.line)}</p>` : "") +
       (i.state === "open" ? extra("rowLine", "note", { place: pl, ...i }) : "") +
-      `<p class="more">${esc(where(pl))}${pl.note ? "<br>" + esc(pl.note) : ""}${pl.phone ? "<br>" + esc(pl.phone) : ""}</p>` +
+      `<p class="more">${esc(where(pl))}${pl.note ? "<br>" + esc(pl.note) : ""}${pl.generator && need === "power" ? "<br>Has a backup generator." : ""}${pl.phone ? "<br>" + esc(pl.phone) : ""}</p>` +
       `<p class="acts"><a class="go" href="${dirUrl(pl)}" target="_blank" rel="noopener">Directions</a>` +
       (pl.phone ? `<a href="${telUrl(pl.phone)}" aria-label="Call ${esc(pl.name)}">Call</a>` : "") +
       (on("send") ? `<button type="button" class="linkbtn" data-send="${pl.id}" aria-label="Send ${esc(pl.name)} to a phone">Send</button>` : "") + `</p>` +
@@ -432,11 +432,12 @@
   const extra = (moment, cls, ...args) => { const t = App.ask(moment, ...args); return t ? `<p class="${cls}">${esc(t)}</p>` : ""; };
 
   // x: the open place to go to. maybe: a closer place we could not confirm. soonest: next to open when nothing is.
-  function sign(x, maybe, soonest, confirmed, open) {
+  function sign(x, maybe, soonest, { confirmed, card }, open) {
     if (x) {
       const pl = x.place;
       return `<div class="sign"><div><div class="sign-top"><p>${x !== open[0] ? "Closest you can reach in time" : confirmed ? "Closest open" : "Closest open building"}</p><p class="sign-km">${Finder.fmtDistance(x.km)}</p></div>` +
-        `<p class="sign-name">${esc(pl.name)}</p><p class="sign-line">${esc(openLine(x))}${confirmed ? "" : `. Not confirmed for ${NEED[need].long}.`}</p>` +
+        `<p class="sign-name">${esc(pl.name)}</p><p class="sign-line">${esc(openLine(x))}${confirmed || card ? "" : `. Not confirmed for ${NEED[need].long}.`}</p>` +
+        (card ? `<p class="sign-line">${esc(card)}</p>` : "") +
         (!wayKey ? "" : `<p class="sign-way">${!way ? "Finding the way…" : way.text ? "About " + esc(way.text) + (way.saved ? " (saved earlier)" : "") : `No route without a connection. Head ${Finder.compass(loc, pl)}, ${Finder.fmtDistance(x.km)} in a straight line.`}</p>`) +
         extra("cardLine", "sign-line", x, open) +
         (maybe ? `<p class="sign-line">Closer, but call first: <button type="button" class="linkbtn" data-show="${maybe.place.id}">${esc(maybe.place.name)}</button>, ${Finder.fmtDistance(maybe.km)}</p>` : "") +
@@ -467,7 +468,7 @@
     const isNow = !picker.value;
     const at = moment();
     // The places confirmed for this need. If nobody has confirmed any, every public building is listed and we say so.
-    const pool = Finder.pool(PLACES, need);
+    const pool = App.ask("pool", need) || Finder.pool(PLACES, need); // { list, confirmed } and, from a feature, its own card, note and rest wording
     const s = Finder.summarize(pool.list, at, loc);
     const r = Finder.summarize(PLACES.filter((p) => p.kind === "day" && !pool.list.includes(p)), at, loc);
     const rest = [...r.open, ...r.closed, ...r.unknown];
@@ -494,7 +495,7 @@
     // The card: where to go once we know where the person is, or a plain warning when there is nowhere to go.
     const soonest = best ? null : Finder.summarize(pool.list, at).closed[0];
     const maybe = loc && best && s.unknown.length && s.unknown[0].km < best.km ? s.unknown[0] : null;
-    $("nearest").innerHTML = best ? (loc ? sign(best, maybe, null, pool.confirmed, s.open) : "") : sign(null, null, soonest, false, s.open);
+    $("nearest").innerHTML = best ? (loc ? sign(best, maybe, null, pool, s.open) : "") : sign(null, null, soonest, pool, s.open);
 
     $("tally").textContent = `${s.open.length} of ${pool.list.length}`;
     $("open").innerHTML = s.open.map((x) => row(x.place)).join("");
@@ -507,14 +508,14 @@
     $("rest-sec").hidden = !rest.length;
 
     // Drawn after the lists, so nothing here can ever stop the lists from showing.
-    $("h-rest").textContent = `Not confirmed for ${NEED[need].long}`;
-    $("gap").hidden = pool.confirmed;
-    $("gap").textContent = `No shelter is confirmed for ${NEED[need].long} yet. These public buildings are listed instead. Call first.`;
+    $("h-rest").textContent = pool.rest || `Not confirmed for ${NEED[need].long}`;
+    $("gap").hidden = pool.confirmed && !pool.note;
+    $("gap").textContent = pool.note || `No shelter is confirmed for ${NEED[need].long} yet. These public buildings are listed instead. Call first.`;
     $("bushint").hidden = need !== "cold";
 
     $("bus").textContent = Finder.busLine(at);
     $("calls").querySelectorAll("[data-call]").forEach((li) => li.remove());
-    $("calls").insertAdjacentHTML("afterbegin", CALLS.map((c) => `<li data-call><a href="${telUrl(c.number)}">${c.number}</a><p>${esc(c.text)}</p></li>`).join(""));
+    $("calls").insertAdjacentHTML("afterbegin", [...CALLS, ...(App.ask("calls") || [])].map((c) => `<li data-call><a href="${telUrl(c.number)}">${c.number}</a><p>${esc(c.text)}</p></li>`).join(""));
     $("shelters").innerHTML = shelters.filter((x) => Finder.shelterMatches(x.place, filter)).map((x) => row(x.place)).join("");
 
     $("nearest").hidden = view !== "day";
