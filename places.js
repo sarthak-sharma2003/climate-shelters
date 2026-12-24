@@ -15,6 +15,7 @@
 //        hours: null for the whole field means the source page publishes no building hours.
 // exceptions: "YYYY-MM-DD" -> ["HH:MM", "HH:MM"], or null for closed that day.
 //
+// generator: true = the county says the building has a backup generator (Nov. 2026). That is not a promise that it opens in an outage.
 // Holidays and bus times live in calendar.js.
 //
 // ponytail: hand-edited file. Move to a spreadsheet the county owns once it has an owner there.
@@ -33,6 +34,7 @@ const PLACES = [
     id: "community-centre", kind: "day", name: "Community Centre", area: "Sherwood Park",
     address: "401 Festival Lane, Sherwood Park", phone: "780-410-8505",
     note: "Use the main north doors.",
+    generator: true,
     hours: wk(["07:30", "21:00"], ["08:00", "18:00"], ["10:00", "18:00"]),
     source: { label: "County page", url: "https://www.strathcona.ca/community-families/community-facilities/community-centre-county-hall/" },
   },
@@ -63,6 +65,7 @@ const PLACES = [
     id: "millennium", kind: "day", name: "Millennium Place", area: "Sherwood Park",
     address: "2000 Premier Way, Sherwood Park", phone: "780-416-3300",
     note: "Lobby and common areas.",
+    generator: true,
     hours: wk(["05:00", "22:30"], ["06:00", "21:00"], ["06:00", "21:00"]),
     exceptions: { "2026-12-24": ["10:00", "17:00"], "2026-12-25": null, "2026-12-26": ["10:00", "17:00"], "2026-12-31": ["10:00", "17:00"], "2027-01-01": ["10:00", "17:00"] },
     source: { label: "County page", url: REC + "millennium-place/" },
@@ -79,6 +82,7 @@ const PLACES = [
     id: "ardrossan", kind: "day", name: "Ardrossan Recreation Complex", area: "Ardrossan",
     address: "80 1 Avenue, Ardrossan", phone: "780-400-2084",
     note: "Lobby and common areas.",
+    generator: true,
     hours: wk(["05:30", "22:00"], ["06:00", "21:00"], ["06:00", "21:00"]),
     exceptions: { "2026-12-24": null, "2026-12-25": null, "2026-12-26": ["09:00", "21:00"], "2026-12-31": ["10:00", "17:00"], "2027-01-01": null },
     source: { label: "County page", url: REC + "ardrossan-recreation-complex/" },
@@ -105,18 +109,21 @@ const PLACES = [
     // Kept out of "open now" until the county confirms the lobby is open to the public at those times.
     ask: "Public lobby access is not confirmed",
     note: "The county lists 6 a.m. to midnight for bookings, September to mid-May.",
+    generator: true,
     hours: null,
     source: { label: "County page", url: REC + "sherwood-park-arena-and-sports-centre/" },
   },
   {
     id: "moyer", kind: "day", name: "Moyer Recreation Centre", area: "Josephburg",
     address: "4 - 54569 Range Road 215", phone: "780-998-7022",
+    generator: true,
     hours: null,
     source: { label: "County page", url: REC + "moyer-recreation-centre/" },
   },
   {
     id: "olympiette", kind: "day", name: "Strathcona Olympiette Centre", area: "Fultonvale",
     address: "25 - 52029 Range Road 224", phone: "780-400-3805",
+    generator: true,
     hours: null,
     source: { label: "County page", url: REC + "strathcona-olympiette-centre/" },
   },
