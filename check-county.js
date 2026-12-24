@@ -3,7 +3,7 @@
 //   node check-county.js --notify   also open a GitHub issue per change (GitHub emails the owner) and save the result
 //
 // It reads only the hours section of each page and compares it with county-snapshot.json, the text we last dealt with.
-// When something differs, one issue names the building and shows the old and new lines. Closing that issue is how a
+// When something differs, one issue names the building, says whether the hours changed, and shows the old and new lines. Closing that issue is how a
 // person says "dealt with": the next run then takes the new text as normal. It never edits hours by itself.
 const fs = require("node:fs"), crypto = require("node:crypto");
 const F = require("./finder.js");
@@ -35,7 +35,8 @@ const clean = (s) => unescape(s.replace(/<[^>]+>/g, "")).replace(/[\s\u200b\u200
 // The lines of text under the headings that match `section`. A heading is known by its path, "Bethel Transit Terminal > Hours".
 // A section ends at the next heading of any level. Pages repeat some sections for phones, so an exact repeat is dropped.
 function hoursLines(html, section) {
-  const body = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style|nav|footer|header|noscript)\b[\s\S]*?<\/\1>/gi, " ");
+  // "Page ID" starts the county's footer. Without this cut, the copyright year changing on 1 January looked like news.
+  const body = html.split(/Page ID:/)[0].replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style|nav|footer|header|noscript)\b[\s\S]*?<\/\1>/gi, " ");
   const path = [], seen = new Set(), out = [];
   for (const part of body.split(/(?=<h[1-6]\b)/i)) {
     const h = part.match(/^<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/i);
@@ -49,6 +50,22 @@ function hoursLines(html, section) {
   }
   return out;
 }
+
+const TIME = /\d\s*(a|p)\.?\s?m\b|\bnoon\b|\bmidnight\b|\bclosed\b|\bopen\b|\bhours\b|\bservice\b/i;
+const DAY = /\b(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?s?\b|\b(jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d/i;
+// The county often writes the day on one line and the time on the next. Joined up, a change reads
+// "Saturday: 8 a.m. to 5 p.m." and not just "8 a.m. to 5 p.m."
+function joined(lines) {
+  let day = "";
+  return lines.map((l) => {
+    if (DAY.test(l)) { day = TIME.test(l) ? "" : l; return l; }
+    if (TIME.test(l)) return day ? `${day}: ${l}` : l;
+    day = "";
+    return l;
+  });
+}
+// Did the hours change, or only other words on the page?
+const aboutHours = (known, now) => { const d = diff(joined(known), joined(now)); return [...d.gone, ...d.added].some((l) => TIME.test(l) || DAY.test(l)); };
 
 const hash = (lines) => crypto.createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 10);
 
@@ -74,7 +91,8 @@ function decide(seen, known, last) {
 // The issue a person reads. repo is "owner/name".
 function issueText(item, seen, known, id, repo, today) {
   const block = (lines) => "```\n" + lines.slice(0, 40).map((l) => l.replace(/`/g, "'").slice(0, 200)).join("\n") + "\n```";
-  const { gone, added } = diff(known || [], seen.lines || []);
+  const { gone, added } = diff(joined(known || []), joined(seen.lines || []));
+  const hours = seen.kind !== "ok" || aboutHours(known || [], seen.lines);
   const said = seen.kind === "silent" ? `The page has not answered for ${PATIENCE} days, so nobody is checking these hours. Open it and compare by hand.`
     : seen.kind === "gone" ? "The page is gone. Find the new one, and update `source` in places.js."
     : !seen.lines.length ? "The hours are no longer where they were on the page. Open it and have a look."
@@ -83,8 +101,8 @@ function issueText(item, seen, known, id, repo, today) {
   const ours = item.place ? `**Our page says**\n${block([...(F.weekLines(item.place, today).length ? F.weekLines(item.place, today) : ["Call first"]), ...dates])}\n\n` : "";
   const file = item.file || "places.js";
   return {
-    title: `${item.name}: ${{ gone: "the county's page is gone", silent: "the page we check has stopped answering" }[seen.kind] || "the county changed this page"}`,
-    body: `${said}\n\n${ours}**What to do**\n1. Look at [the county's page](${item.url}).\n2. If our page is now wrong, [edit ${file}](https://github.com/${repo}/edit/main/${file}).\n3. Close this issue. That tells the nightly check you have dealt with it.\n\n${item.place ? "Until then our page asks people to call this place first.\n\n" : ""}<!-- county-check:${item.id}:${id} -->`,
+    title: `${item.name}: ${{ gone: "the county's page is gone", silent: "the page we check has stopped answering" }[seen.kind] || (hours ? "the county changed the hours" : "the county edited this page, but the hours look the same")}`,
+    body: `${said}\n\n${ours}**What to do**\n1. Look at [the county's page](${item.url}).\n2. If our page is now wrong, [edit ${file}](https://github.com/${repo}/edit/main/${file}).\n3. Close this issue. That tells the nightly check you have dealt with it.\n\n${item.place && hours ? "Until then our page asks people to call this place first.\n\n" : ""}<!-- county-check:${item.id}:${id} -->`,
   };
 }
 
@@ -112,7 +130,8 @@ async function run({ items = WATCH, snapshot, status, today, repo, github = null
     }
     const d = decide(s, known, issues.find((i) => i.id === item.id)), text = () => issueText(item, s, known, d.hash, repo, today);
     if ((d.do === "save" || d.do === "accept") && s.kind === "ok") next[item.id] = s.lines;
-    if (item.place && (["open", "update", "wait"].includes(d.do) || (d.why === "no answer" && since))) changed[item.id] = since || today;
+    const hours = s.kind !== "ok" || aboutHours(known || [], s.lines); // only a change to the hours makes our page say "call first"
+    if (item.place && ((["open", "update", "wait"].includes(d.do) && hours) || (d.why === "no answer" && since))) changed[item.id] = since || today;
     if (github) {
       if (d.do === "open") await github.open(text());
       if (d.do === "update") await github.update(d.issue, text());
@@ -161,4 +180,4 @@ if (require.main === module) (async () => {
   if (r.noAnswer > r.total / 2) { console.error(`\nOnly ${r.total - r.noAnswer} of ${r.total} pages answered, so this check proved nothing.`); process.exit(1); }
   console.log(`\nCompared ${r.total - r.noAnswer} of ${r.total} pages.`);
 })();
-module.exports = { hoursLines, diff, decide, issueText, run, WATCH };
+module.exports = { hoursLines, joined, diff, decide, issueText, run, WATCH };
