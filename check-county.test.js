@@ -42,6 +42,12 @@ test("the county's footer is not news, and a time is shown with its day", () => 
     ["Saturday", "Saturday: 8 a.m. to 6 p.m.", "Facility map", "December 24, 25", "December 24, 25: CLOSED", "Mon - Fri: 5 a.m. to 9 p.m."]);
 });
 
+test("the library's line about today is left out, so it does not send an email every night", () => {
+  const { keep } = WATCH.find((i) => i.id === "library");
+  const page = ["Today: Christmas and Boxing Day", "Closed until 9:30am Monday", "Open until 9:00pm", "Monday", "9:30AM - 9:00PM", "Sunday", "Closed"];
+  assert.deepEqual(page.filter((l) => keep.test(l)), ["Monday", "9:30AM - 9:00PM", "Sunday", "Closed"]);
+});
+
 test("words that are not hours still get an issue, but it says so and nobody is told to call first", async () => {
   const w = world();
   await w.night(OLD + "<br>Two dressing rooms"); await w.night(OLD + "<br>Four dressing rooms");

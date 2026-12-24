@@ -18,11 +18,13 @@ const SECTION = {
   "moyer": /^Moyer Recreation Centre$/, // no hours on these two pages, so watch what the page says at the top
   "olympiette": /^Strathcona Olympiette Centre$/,
 };
+// The library's page also says "Closed until 9:30am Monday", which changes every day. Read only its days and times.
+const KEEP = { "library": /^(mon|tues|wednes|thurs|fri|satur|sun)day$|^\d.* - \d|^closed$/i };
 const HOURS = /hours[^>]*$/i;
 const PATIENCE = 14; // days a page may stay silent before that is worth an issue
 const BASE = "https://www.strathcona.ca/";
 const WATCH = [
-  ...PLACES.filter((p) => p.kind === "day" && p.source.url).map((p) => ({ id: p.id, name: p.name, url: p.source.url, section: SECTION[p.id] || HOURS, place: p })),
+  ...PLACES.filter((p) => p.kind === "day" && p.source.url).map((p) => ({ id: p.id, name: p.name, url: p.source.url, section: SECTION[p.id] || HOURS, keep: KEEP[p.id], place: p })),
   // Not one building's page, but our data leans on them too.
   { id: "holiday-hours", name: "Holiday hours page", url: BASE + "council-county/news/holiday-hours/", section: /Transit schedules|Finding support|Recreation|Community Centre|Library$/, file: "places.js" },
   { id: "holiday-buses", name: "Holiday bus service", url: BASE + "transportation-roads/transportation/schedules-routes/holiday-services/", section: /Holiday service schedules|^20\d\d|> 20\d\d/, file: "calendar.js" },
@@ -111,7 +113,7 @@ async function look(item, get = fetch) {
     const res = await get(item.url, { redirect: "follow", signal: AbortSignal.timeout(20000), headers: { "User-Agent": "climate-shelter-finder-source-check" } });
     if (res.status === 404 || res.status === 410) return { kind: "gone", lines: [] };
     if (!res.ok) return { kind: "no answer" };
-    return { kind: "ok", lines: hoursLines(await res.text(), item.section) };
+    return { kind: "ok", lines: hoursLines(await res.text(), item.section).filter((l) => !item.keep || item.keep.test(l)) };
   } catch (err) { return { kind: "no answer" }; }
 }
 

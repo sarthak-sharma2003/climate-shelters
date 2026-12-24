@@ -321,5 +321,21 @@
   "County recreation facilities in central/lobby areas.",
   "Spray parks/decks",
   "If you need to cool down and need shelter, hop on a Strathcona County Transit bus. Even if you don’t have a fare, we will make sure you aren’t left outside."
+ ],
+ "library": [
+  "Monday",
+  "9:30AM - 9:00PM",
+  "Tuesday",
+  "9:30AM - 9:00PM",
+  "Wednesday",
+  "9:30AM - 9:00PM",
+  "Thursday",
+  "9:30AM - 9:00PM",
+  "Friday",
+  "9:30AM - 8:00PM",
+  "Saturday",
+  "9:30AM - 5:00PM",
+  "Sunday",
+  "11:00AM - 5:00PM"
  ]
 }
