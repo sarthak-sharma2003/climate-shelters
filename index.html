@@ -338,11 +338,11 @@
 <section class="card" id="card" aria-hidden="true"></section>
 
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=d83b01e4"></script>
-<script src="places.js?v=d83b01e4"></script>
-<script src="boundary.js?v=d83b01e4"></script>
-<script src="calendar.js?v=d83b01e4"></script>
-<script src="finder.js?v=d83b01e4"></script>
+<script src="settings.js?v=ce1cfdc7"></script>
+<script src="places.js?v=ce1cfdc7"></script>
+<script src="boundary.js?v=ce1cfdc7"></script>
+<script src="calendar.js?v=ce1cfdc7"></script>
+<script src="finder.js?v=ce1cfdc7"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -432,11 +432,12 @@
   const extra = (moment, cls, ...args) => { const t = App.ask(moment, ...args); return t ? `<p class="${cls}">${esc(t)}</p>` : ""; };
 
   // x: the open place to go to. maybe: a closer place we could not confirm. soonest: next to open when nothing is.
-  function sign(x, maybe, soonest, confirmed, open) {
+  function sign(x, maybe, soonest, { confirmed, card }, open) {
     if (x) {
       const pl = x.place;
       return `<div class="sign"><div><div class="sign-top"><p>${x !== open[0] ? "Closest you can reach in time" : confirmed ? "Closest open" : "Closest open building"}</p><p class="sign-km">${Finder.fmtDistance(x.km)}</p></div>` +
-        `<p class="sign-name">${esc(pl.name)}</p><p class="sign-line">${esc(openLine(x))}${confirmed ? "" : `. Not confirmed for ${NEED[need].long}.`}</p>` +
+        `<p class="sign-name">${esc(pl.name)}</p><p class="sign-line">${esc(openLine(x))}${confirmed || card ? "" : `. Not confirmed for ${NEED[need].long}.`}</p>` +
+        (card ? `<p class="sign-line">${esc(card)}</p>` : "") +
         (!wayKey ? "" : `<p class="sign-way">${!way ? "Finding the way…" : way.text ? "About " + esc(way.text) + (way.saved ? " (saved earlier)" : "") : `No route without a connection. Head ${Finder.compass(loc, pl)}, ${Finder.fmtDistance(x.km)} in a straight line.`}</p>`) +
         extra("cardLine", "sign-line", x, open) +
         (maybe ? `<p class="sign-line">Closer, but call first: <button type="button" class="linkbtn" data-show="${maybe.place.id}">${esc(maybe.place.name)}</button>, ${Finder.fmtDistance(maybe.km)}</p>` : "") +
@@ -467,7 +468,7 @@
     const isNow = !picker.value;
     const at = moment();
     // The places confirmed for this need. If nobody has confirmed any, every public building is listed and we say so.
-    const pool = Finder.pool(PLACES, need);
+    const pool = App.ask("pool", need) || Finder.pool(PLACES, need); // { list, confirmed } and, from a feature, its own card, note and rest wording
     const s = Finder.summarize(pool.list, at, loc);
     const r = Finder.summarize(PLACES.filter((p) => p.kind === "day" && !pool.list.includes(p)), at, loc);
     const rest = [...r.open, ...r.closed, ...r.unknown];
@@ -494,7 +495,7 @@
     // The card: where to go once we know where the person is, or a plain warning when there is nowhere to go.
     const soonest = best ? null : Finder.summarize(pool.list, at).closed[0];
     const maybe = loc && best && s.unknown.length && s.unknown[0].km < best.km ? s.unknown[0] : null;
-    $("nearest").innerHTML = best ? (loc ? sign(best, maybe, null, pool.confirmed, s.open) : "") : App.ask("nothingOpen", soonest, s.open) || sign(null, null, soonest, false, s.open);
+    $("nearest").innerHTML = best ? (loc ? sign(best, maybe, null, pool, s.open) : "") : App.ask("nothingOpen", soonest, s.open) || sign(null, null, soonest, pool, s.open);
 
     $("tally").textContent = `${s.open.length} of ${pool.list.length}`;
     $("open").innerHTML = s.open.map((x) => row(x.place)).join("");
@@ -507,14 +508,14 @@
     $("rest-sec").hidden = !rest.length;
 
     // Drawn after the lists, so nothing here can ever stop the lists from showing.
-    $("h-rest").textContent = `Not confirmed for ${NEED[need].long}`;
-    $("gap").hidden = pool.confirmed;
-    $("gap").textContent = `No shelter is confirmed for ${NEED[need].long} yet. These public buildings are listed instead. Call first.`;
+    $("h-rest").textContent = pool.rest || `Not confirmed for ${NEED[need].long}`;
+    $("gap").hidden = pool.confirmed && !pool.note;
+    $("gap").textContent = pool.note || `No shelter is confirmed for ${NEED[need].long} yet. These public buildings are listed instead. Call first.`;
     $("bushint").hidden = !["cold", "heat"].includes(need) || !!Finder.lastBus(at).none; // from the county's Safe Bus and heat-wave pages
 
     $("bus").textContent = Finder.busLine(at);
     $("calls").querySelectorAll("[data-call]").forEach((li) => li.remove());
-    $("calls").insertAdjacentHTML("afterbegin", CALLS.map((c) => `<li data-call><a href="${telUrl(c.number)}">${c.number}</a><p>${esc(Finder.callText(c, at.ymd))}</p></li>`).join(""));
+    $("calls").insertAdjacentHTML("afterbegin", [...CALLS, ...(App.ask("calls") || [])].map((c) => `<li data-call><a href="${telUrl(c.number)}">${c.number}</a><p>${esc(Finder.callText(c, at.ymd))}</p></li>`).join(""));
     $("shelters").innerHTML = shelters.filter((x) => Finder.shelterMatches(x.place, filter)).map((x) => row(x.place)).join("");
 
     $("nearest").hidden = view !== "day";
