@@ -1,0 +1,41 @@
+# Every night: has the county changed the hours on its own pages? See check-county.js.
+# A change opens an issue that names the building, and GitHub emails the owner. Close the issue once it is dealt with.
+name: Nightly county check
+on:
+  schedule:
+    - cron: "17 9 * * *" # about 3 a.m. in Alberta
+  workflow_dispatch:
+  push: # when the check itself is edited: read the real pages and print the result. Nobody is notified and nothing is saved.
+    paths: ["check-county.js", ".github/workflows/county.yml"]
+
+permissions:
+  contents: read
+
+concurrency: county-check
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to save what the pages said
+      issues: write   # to tell a person
+      pages: write    # to ask for a new deploy, because a push made by a workflow does not start one
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node check-county.js ${{ github.event_name != 'push' && '--notify' || '' }}
+      - name: Save what the pages said
+        if: github.event_name != 'push'
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then echo "Nothing new."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add county-snapshot.json county-status.json
+          git commit -m "Nightly county check"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

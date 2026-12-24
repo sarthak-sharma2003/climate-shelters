@@ -1,19 +1,11 @@
 // Logic for the warm-place finder. No DOM in here, so `node finder.test.js` can check it.
 // A "moment" is Edmonton wall time: { ymd: "YYYY-MM-DD", dow: 0-6 (0 = Sunday), minutes: 0-1439 }.
 (function (root) {
+  const { holidayOn, LAST_BUS, FIRST_BUS } = root.Calendar || require("./calendar.js"); // holidays and bus times
   const ALBERTA_UTC_HOURS = -6;
   // What a place can be confirmed as a shelter from. A place lists these in its `good` array.
   const NEEDS = { cold: "Cold weather", heat: "Heat", smoke: "Wildfire smoke", power: "Power outage" };
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-  // Last and first county bus from Bethel Transit Terminal into Edmonton, by day of the week (index 0 = Sunday).
-  // Worked out from Strathcona County Transit's own schedule feed (the regional GTFS file the county's open data
-  // page links to), version 261023, valid 23 Oct to 12 Dec 2026: the last trip of the day that leaves Bethel or
-  // Ordze and then stops in Edmonton. The county's cold-weather card says 11:15 p.m. for every day; Sunday is 7:15 p.m.
-  // ponytail: copied in by hand from one feed version. Redo it when the schedule changes (each season), or read the feed
-  // automatically. Holiday service is not in here: the page tells people it differs.
-  const LAST_BUS = [19 * 60 + 15, 23 * 60 + 15, 23 * 60 + 15, 23 * 60 + 15, 23 * 60 + 15, 23 * 60 + 15, 23 * 60 + 15];
-  const FIRST_BUS = [8 * 60 + 15, 5 * 60 + 40, 5 * 60 + 40, 5 * 60 + 40, 5 * 60 + 40, 5 * 60 + 40, 7 * 60 + 15];
 
   const toMin = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
   const utc = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -36,22 +28,31 @@
     return { ymd: d.toISOString().slice(0, 10), dow: d.getUTCDay(), minutes: d.getUTCHours() * 60 + d.getUTCMinutes() };
   }
 
+  // The week a place keeps on a date: its usual one, or the season that date falls in. null when none is published.
+  function weekOn(place, ymd) {
+    const md = ymd.slice(5), season = (place.seasons || []).find((x) => md >= x.from && md <= x.to);
+    return season ? season.hours : place.hours;
+  }
+
   // [openMin, closeMin], null (closed that day), or undefined (we do not know).
-  function hoursOn(place, ymd, holidays) {
-    if (!place.hours) return undefined;
-    if (place.exceptions && ymd in place.exceptions) { const e = place.exceptions[ymd]; return e && e.map(toMin); }
-    if (holidays.includes(ymd)) return undefined; // never guess on a holiday
-    const h = place.hours[dowOf(ymd)];
+  function hoursOn(place, ymd) {
+    const e = (place.exceptions || {})[ymd];
+    if (e === "ask") return undefined;
+    if (e !== undefined) return e && e.map(toMin);
+    if (holidayOn(ymd)) return undefined; // never guess on a holiday
+    const week = weekOn(place, ymd);
+    if (!week) return undefined;
+    const h = week[dowOf(ymd)];
     return h && h.map(toMin);
   }
 
-  function status(place, at, holidays = []) {
-    const today = hoursOn(place, at.ymd, holidays);
-    if (today === undefined) return { state: "unknown", reason: place.hours ? "holiday" : "unpublished" };
+  function status(place, at) {
+    const today = hoursOn(place, at.ymd);
+    if (today === undefined) return { state: "unknown", reason: weekOn(place, at.ymd) ? "holiday" : "unpublished" };
     if (today && at.minutes >= today[0] && at.minutes < today[1]) return { state: "open", closes: today[1], minutesLeft: today[1] - at.minutes };
     if (today && at.minutes < today[0]) return { state: "closed", opens: { dayOffset: 0, dow: at.dow, minutes: today[0] } };
     for (let n = 1; n <= 7; n++) {
-      const h = hoursOn(place, addDays(at.ymd, n), holidays);
+      const h = hoursOn(place, addDays(at.ymd, n));
       if (h) return { state: "closed", opens: { dayOffset: n, dow: (at.dow + n) % 7, minutes: h[0] } };
     }
     return { state: "closed", opens: null };
@@ -122,11 +123,11 @@
   // Day places grouped for the page.
   // With a `from` point: every group is closest first, and each item carries `km`.
   // Without one: open is longest-open first, closed is soonest-opening first.
-  function summarize(places, at, holidays = [], from = null) {
+  function summarize(places, at, from = null) {
     const out = { open: [], closed: [], unknown: [] };
     for (const place of places) {
       if (place.kind !== "day") continue;
-      const s = status(place, at, holidays);
+      const s = status(place, at);
       out[s.state].push({ place, ...s, km: from ? distanceKm(from, place) : null });
     }
     if (from) { for (const k in out) out[k].sort((a, b) => a.km - b.km); return out; }
@@ -136,11 +137,46 @@
     return out;
   }
 
-  // Has today's last bus to Edmonton gone? Before the first bus of the morning, the one that left was last night's.
+  // Which day's bus schedule runs on a date (0 = Sunday), or null when no county buses run.
+  // A holiday that falls on a Sunday keeps the shorter Sunday service, so this never promises a later bus than there is.
+  function busDay(ymd) {
+    const h = holidayOn(ymd), d = dowOf(ymd);
+    if (h && h.bus === "none") return null;
+    return h && h.bus === "saturday" && d !== 0 ? 6 : d;
+  }
+
+  // Has today's last bus to Edmonton gone? { gone, minutesLeft, time } plus:
+  // none: the holiday's name, when no buses run at all today. first: today's first bus, when it has not run yet.
   function lastBus(at) {
-    const early = at.minutes < FIRST_BUS[at.dow], last = LAST_BUS[at.dow];
-    const gone = early || at.minutes >= last;
-    return { gone, minutesLeft: gone ? 0 : last - at.minutes, time: early ? LAST_BUS[(at.dow + 6) % 7] : last };
+    const d = busDay(at.ymd);
+    if (d === null) return { gone: true, minutesLeft: 0, time: null, none: holidayOn(at.ymd).name };
+    if (at.minutes < FIRST_BUS[d]) return { gone: true, minutesLeft: 0, time: null, first: FIRST_BUS[d] };
+    const time = LAST_BUS[d], gone = at.minutes >= time;
+    return { gone, minutesLeft: gone ? 0 : time - at.minutes, time };
+  }
+
+  // The same thing in one sentence, for the page and the AI version.
+  function busLine(at) {
+    const b = lastBus(at);
+    if (b.none) return `No county buses run today (${b.none})`;
+    if (b.first) return `No bus to Edmonton until ${fmtTime(b.first)}`;
+    if (b.gone) return `The last bus to Edmonton left at ${fmtTime(b.time)}`;
+    return `Last bus to Edmonton: ${fmtTime(b.time)}` + (b.minutesLeft <= 180 ? `, in ${fmtSpan(b.minutesLeft)}` : "");
+  }
+
+  // The usual last bus, by day: "11:15 p.m. Monday to Saturday, 7:15 p.m. Sunday".
+  function busWeek() {
+    return joinDays((d) => fmtTime(LAST_BUS[d]), DAYS).map((r) => `${r.text} ${r.days}`).join(", ");
+  }
+
+  // What to say about a phone line on a date: its description, plus a note when nobody will answer that day.
+  function callText(call, ymd) {
+    if (call.closed && ymd >= call.closed.from && ymd <= call.closed.to) {
+      let back = addDays(call.closed.to, 1);
+      while (call.weekdays && (dowOf(back) % 6 === 0 || holidayOn(back))) back = addDays(back, 1);
+      return `${call.text} Closed until ${DAYS[dowOf(back)]} ${fmtDate(back)}.`;
+    }
+    return call.weekdays && (dowOf(ymd) % 6 === 0 || holidayOn(ymd)) ? `${call.text} Closed today.` : call.text;
   }
 
   // filter: "all" | "men" | "women" | "youth" | "pets"
@@ -152,6 +188,10 @@
     return true;
   }
 
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const fmtDate = (ymd) => { const [, m, d] = ymd.split("-").map(Number); return `${d} ${MONTHS[m - 1]}`; };
+  const fmtSpan = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h` + (min % 60 ? ` ${min % 60} min` : ""));
+
   function fmtTime(min) {
     if (min % 1440 === 0) return "midnight";
     if (min === 720) return "noon";
@@ -159,20 +199,26 @@
     return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "a.m." : "p.m."}`;
   }
 
-  // A place's usual week in plain words, Monday first, with matching days joined:
-  // ["Mon to Fri: 5 a.m. to 10:30 p.m.", "Sat and Sun: 6 a.m. to 9 p.m."]. Empty when no hours are published.
-  function weekLines(place) {
-    if (!place.hours) return [];
-    const SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], runs = [];
+  // Monday to Sunday with neighbouring days that say the same thing joined: [{ days: "Monday to Friday", text }].
+  function joinDays(textOf, names) {
+    const runs = [];
     for (const d of [1, 2, 3, 4, 5, 6, 0]) {
-      const h = place.hours[d], text = h ? `${fmtTime(toMin(h[0]))} to ${fmtTime(toMin(h[1]))}` : "closed";
-      const last = runs[runs.length - 1];
-      if (last && last.text === text) last.days.push(d); else runs.push({ days: [d], text });
+      const text = textOf(d), last = runs[runs.length - 1];
+      if (last && last.text === text) last.list.push(d); else runs.push({ list: [d], text });
     }
-    return runs.map((r) => {
-      const n = r.days.length, a = SHORT[r.days[0]], b = SHORT[r.days[n - 1]];
-      return `${n === 1 ? a : n === 2 ? `${a} and ${b}` : `${a} to ${b}`}: ${r.text}`;
+    return runs.map(({ list, text }) => {
+      const n = list.length, a = names[list[0]], b = names[list[n - 1]];
+      return { days: n === 1 ? a : n === 2 ? `${a} and ${b}` : `${a} to ${b}`, text };
     });
+  }
+
+  // A place's week in plain words, Monday first: ["Mon to Fri: 5 a.m. to 10:30 p.m.", "Sat and Sun: 6 a.m. to 9 p.m."].
+  // The week it keeps on `ymd`, or its usual one when no date is given. Empty when no hours are published.
+  function weekLines(place, ymd) {
+    const week = ymd ? weekOn(place, ymd) : place.hours;
+    if (!week) return [];
+    const text = (d) => (week[d] ? `${fmtTime(toMin(week[d][0]))} to ${fmtTime(toMin(week[d][1]))}` : "closed");
+    return joinDays(text, ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).map((r) => `${r.days}: ${r.text}`);
   }
 
   // How many of the places with published hours are open at each quarter hour of an ordinary week.
@@ -189,7 +235,7 @@
     return `Opens ${day} at ${fmtTime(opens.minutes)}`;
   }
 
-  const api = { DAYS, NEEDS, LAST_BUS, momentFromLocal, momentNow, status, summarize, lastBus, shelterMatches, fmtTime, fmtOpens, distanceKm, fmtDistance, inside, pool, suggestNeed, aqhiRisk, weekLines, compass, weekGrid };
+  const api = { DAYS, NEEDS, busLine, busWeek, callText, fmtDate, fmtSpan, momentFromLocal, momentNow, status, summarize, lastBus, shelterMatches, fmtTime, fmtOpens, distanceKm, fmtDistance, inside, pool, suggestNeed, aqhiRisk, weekLines, compass, weekGrid };
   root.Finder = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
