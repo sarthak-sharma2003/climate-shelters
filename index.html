@@ -343,11 +343,11 @@
 </dialog>
 
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=0ab689a7"></script>
-<script src="places.js?v=0ab689a7"></script>
-<script src="boundary.js?v=0ab689a7"></script>
-<script src="calendar.js?v=0ab689a7"></script>
-<script src="finder.js?v=0ab689a7"></script>
+<script src="settings.js?v=78ac3bdd"></script>
+<script src="places.js?v=78ac3bdd"></script>
+<script src="boundary.js?v=78ac3bdd"></script>
+<script src="calendar.js?v=78ac3bdd"></script>
+<script src="finder.js?v=78ac3bdd"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -502,7 +502,7 @@
     // The card: where to go once we know where the person is, or a plain warning when there is nowhere to go.
     const soonest = best ? null : Finder.summarize(pool.list, at).closed[0];
     const maybe = loc && best && s.unknown.length && s.unknown[0].km < best.km ? s.unknown[0] : null;
-    $("nearest").innerHTML = best ? (loc ? sign(best, maybe, null, pool, s.open) : App.ask("noLocation", s.open, pool) || "") : sign(null, null, soonest, pool, s.open);
+    $("nearest").innerHTML = best ? (loc ? sign(best, maybe, null, pool, s.open) : App.ask("noLocation", s.open, pool) || "") : App.ask("nothingOpen", soonest, s.open) || sign(null, null, soonest, pool, s.open);
 
     $("tally").textContent = `${s.open.length} of ${pool.list.length}`;
     $("open").innerHTML = s.open.map((x) => row(x.place)).join("");
