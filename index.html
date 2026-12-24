@@ -193,25 +193,6 @@
   .savemap:empty { display: none; }
   .savemap .btn { min-height: 2.4rem; padding: .3rem .8rem; font-size: .875rem; margin: -.3rem -.55rem; border-radius: 3px; }
   .offline { margin: 0 calc(var(--pad) * -1); padding: .5rem var(--pad); background: #FFF4E5; color: #5C3600; font-size: .875rem; }
-
-  /* ---- Print: not the screen, but a one-page card for a notice board, built from the same data ---- */
-  .card { display: none; }
-  @media print {
-    @page { margin: 11mm; }
-    .app { display: none; }
-    .card { display: block; color: #000; font-size: 9.5pt; line-height: 1.3; }
-    .card header { display: grid; grid-template-columns: 1fr auto; column-gap: 14pt; align-items: center; padding-bottom: 7pt; border-bottom: 2pt solid #000; }
-    .card h1 { margin: 0 0 3pt; font-size: 20pt; line-height: 1.1; }
-    .card .qr { display: grid; grid-template-columns: auto auto; column-gap: 8pt; align-items: center; font-size: 8.5pt; }
-    .card .qr img { width: 74pt; height: 74pt; }
-    .card table { width: 100%; border-collapse: collapse; margin: 5pt 0 7pt; }
-    .card th { text-align: left; font-size: 8.5pt; padding: 3pt 6pt 3pt 0; border-bottom: 1pt solid #000; }
-    .card td { vertical-align: top; padding: 3.5pt 6pt 3.5pt 0; border-bottom: .5pt solid #999; }
-    .card td:last-child { white-space: nowrap; padding-right: 0; }
-    .card tr { break-inside: avoid; }
-    .card p { margin: 3pt 0 0; }
-    .card .fine { font-size: 8pt; color: #333; margin-top: 6pt; }
-  }
 </style>
 </head>
 <body>
@@ -314,8 +295,7 @@
 
     <footer>
       <p><strong>Student prototype for a University of Alberta course, not an official Strathcona County page.</strong> Hours can change, so call before you go.</p>
-      <p><button type="button" class="linkbtn" id="print">Print a one-page card</button></p>
-      <p id="staff">County staff: <a href="coverage.html">see where the gaps are</a>.</p>
+      <p id="staff">County staff: <a href="coverage.html">see where the gaps are</a> or <a href="poster.html">print a poster</a>.</p>
       <details>
         <summary>Sources and privacy</summary>
         <p>Places, shelters and phone numbers: the county's cold-weather card (Oct. 2026). Heat: the county's <a href="https://www.strathcona.ca/council-county/news/heat-wave/">heat-wave page</a>. Backup generators: Strathcona County, Nov. 2026. Hours: <a href="https://www.strathcona.ca/recreation-events/recreation-centres/">county facility pages</a> and the <a href="https://sclibrary.ca/locations/central/">library's page</a>, checked <span id="checked"></span>. A place is only shown as a shelter from something the county has confirmed. Holidays with no published hours show as "Call first". Distances are straight-line. Offline map: OpenStreetMap data, packaged by Protomaps. Bus times: Strathcona County Transit's schedule feed, valid to 12 Dec. 2026. Conditions: <a href="https://weather.gc.ca/warnings/index_e.html?prov=ab">Environment Canada</a> (alerts, air quality) and Open-Meteo (temperature), for Sherwood Park.</p>
@@ -335,14 +315,12 @@
   <form method="dialog"><p><button class="btn ghost">Close</button></p></form>
 </dialog>
 
-<section class="card" id="card" aria-hidden="true"></section>
-
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=f0c0bfdc"></script>
-<script src="places.js?v=f0c0bfdc"></script>
-<script src="boundary.js?v=f0c0bfdc"></script>
-<script src="calendar.js?v=f0c0bfdc"></script>
-<script src="finder.js?v=f0c0bfdc"></script>
+<script src="settings.js?v=57658c67"></script>
+<script src="places.js?v=57658c67"></script>
+<script src="boundary.js?v=57658c67"></script>
+<script src="calendar.js?v=57658c67"></script>
+<script src="finder.js?v=57658c67"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -368,7 +346,7 @@
       }
     },
     // What a feature may read. render redraws the page.
-    now: () => ({ at: moment(), isNow: !picker.value, need, view, loc, way, info, tripTo, esc, telUrl, dirUrl, where, render }),
+    now: () => ({ at: moment(), isNow: !picker.value, need, view, loc, way, info, tripTo, esc, telUrl, dirUrl, where, render, lookup, setLoc, saveMap, NO_MATCH, NO_ANSWER }),
   };
   const moment = () => (picker.value ? Finder.momentFromLocal(picker.value) : Finder.momentNow());
 
@@ -523,6 +501,7 @@
     $("v-night").hidden = view !== "night";
     document.querySelectorAll(".views button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
     drawMap();
+    App.ask("drawn");
   }
 
   // ---- The way there: a walking and a driving route to the closest open place, drawn on the map. ----
@@ -612,7 +591,7 @@
       const saver = L.control({ position: "topright" });
       saver.onAdd = () => { mapNote = L.DomUtil.create("div", "savemap"); L.DomEvent.disableClickPropagation(mapNote); mapNote.addEventListener("click", onMapNote); return mapNote; };
       saver.addTo(map);
-      paintMapNote(false);
+      paintMapNote(false, saving && "Saving the map…");
     }
     for (const pl of PLACES) {
       markers[pl.id] = L.marker([pl.lat, pl.lng], { keyboard: true }).bindPopup(() => popup(pl.id)).on("click", () => select(pl.id, true));
@@ -709,21 +688,26 @@
   // range-road addresses. A county version should use the county's own address finder.
   const GEOCODER = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ca&bounded=1&viewbox=-113.4016,53.8939,-112.8405,53.3512&q=";
   $("areas").innerHTML = AREAS.map((a) => `<option value="${esc(a.name)}">`).join("");
+  // Resolves to a location, or null when there is no match. Throws when the search service does not answer.
+  async function lookup(q) {
+    const a = AREAS.find((x) => x.name.toLowerCase() === q.toLowerCase());
+    if (a) return { lat: a.lat, lng: a.lng, label: a.name, area: true };
+    const [hit] = await (await fetch(GEOCODER + encodeURIComponent(q), { signal: AbortSignal.timeout(8000) })).json();
+    return hit ? { lat: +hit.lat, lng: +hit.lon, label: hit.display_name.split(",").slice(0, 2).join(",").trim(), area: true } : null;
+  }
+  const NO_MATCH = "No match for that in Strathcona County. Try a street and a hamlet, like Main Street, Ardrossan.";
+  const NO_ANSWER = "The address search is not answering. Try again, or use Find closest to me.";
   $("search").addEventListener("submit", async (e) => {
     e.preventDefault();
     const q = $("q").value.trim();
     if (!q) return;
-    const a = AREAS.find((x) => x.name.toLowerCase() === q.toLowerCase());
-    if (a) return setLoc({ lat: a.lat, lng: a.lng, label: a.name, area: true });
     say("Searching…");
     try {
-      const [hit] = await (await fetch(GEOCODER + encodeURIComponent(q), { signal: AbortSignal.timeout(8000) })).json();
-      if (!hit) return say("No match for that in Strathcona County. Try a street and a hamlet, like Main Street, Ardrossan.");
-      setLoc({ lat: +hit.lat, lng: +hit.lon, label: hit.display_name.split(",").slice(0, 2).join(",").trim(), area: true });
+      const hit = await lookup(q);
+      if (!hit) return say(NO_MATCH);
+      setLoc(hit);
       $("q").value = q;
-    } catch (err) {
-      say("The address search is not answering. Try again, or use Find closest to me.");
-    }
+    } catch (err) { say(NO_ANSWER); }
   });
 
   function setView(v) { view = v; selected = null; if (map) map.closePopup(); render(); frame(); }
@@ -834,34 +818,32 @@
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://protomaps.com">Protomaps</a>' }).addTo(map);
       paintMapNote(true);
       drawMap();
-    } catch (e) { paintMapNote(false); } // the saved copy could not be read: keep the online map
+    } catch (e) {} // the saved copy could not be drawn: keep the online map
+  }
+  // Save the map file on this device. Resolves to true once it is there. signal lets the caller stop the download.
+  let saving = false;
+  async function saveMap(signal) {
+    const cache = await caches.open(MAP_CACHE);
+    if (await cache.match(MAP_FILE)) return true;
+    saving = true;
+    paintMapNote(false, "Saving the map…");
+    try {
+      const res = await fetch(MAP_FILE, { signal });
+      if (!res.ok) throw new Error(res.status);
+      await cache.put(MAP_FILE, res);
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); // ask the browser not to clear it
+      paintMapNote(true);
+      await useSavedMap();
+      return true;
+    } catch (err) {
+      paintMapNote(false, signal && signal.aborted ? "" : `Could not save the map. <button type="button" class="linkbtn" id="savemap">Try again</button>`);
+      return false;
+    } finally { saving = false; }
   }
   async function onMapNote(e) {
-    if (e.target.id === "savemap") {
-      paintMapNote(false, "Saving the map…");
-      try {
-        const res = await fetch(MAP_FILE);
-        if (!res.ok) throw new Error(res.status);
-        await (await caches.open(MAP_CACHE)).put(MAP_FILE, res);
-        if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); // ask the browser not to clear it
-        await useSavedMap();
-      } catch (err) { paintMapNote(false, `Could not save the map. <button type="button" class="linkbtn" id="savemap">Try again</button>`); }
-    }
+    if (e.target.id === "savemap") saveMap();
     if (e.target.id === "unsave") { await caches.delete(MAP_CACHE); location.reload(); }
   }
-
-  // ---- The printed card: one page for a notice board or a front desk, for people with no phone or no data. ----
-  // qr.svg is a fixed picture of the page's address, so printing needs no outside service.
-  const SITE = SETTINGS.site.replace(/^https:\/\/|\/$/g, "");
-  $("card").innerHTML = `<header><div><h1>Climate shelters in Strathcona County</h1>Public buildings you can go into to get out of the weather. Hours can change, so call before you go.</div>` +
-    `<div class="qr"><img src="qr.svg" alt=""><span>See what is open now,<br>closest to you:<br><strong>${SITE}</strong></span></div></header>` +
-    `<table><thead><tr><th>Place</th><th>Usual hours</th><th>Phone</th></tr></thead><tbody>` +
-    PLACES.filter((p) => p.kind === "day").map((p) => `<tr><td><strong>${esc(p.name)}</strong><br>${esc(where(p))}</td><td>${Finder.weekLines(p).map(esc).join("<br>") || "Call first"}</td><td>${esc(p.phone || "")}</td></tr>`).join("") +
-    `</tbody></table>` +
-    `<p><strong>Overnight:</strong> the nearest shelters are in Edmonton. The last county bus leaves at ${Finder.busWeek()}. Holiday service differs. Call 211 at any hour for help finding a place.</p>` +
-    `<p><strong>Emergency: 911.</strong> Family and Community Services: 780-464-4044, weekdays.</p>` +
-    `<p class="fine">Student prototype, not an official Strathcona County publication. Hours checked ${longDate(CHECKED)}. Holiday hours differ.</p>`;
-  $("print").addEventListener("click", () => window.print());
 
   // ---- Connect your AI: the MCP address (mcp/worker.mjs) lets an assistant answer from the same data and logic as this page. ----
   // The open data feed (shelters.json) is still published, but the box no longer offers it as a paste-in option.

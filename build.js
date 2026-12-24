@@ -15,11 +15,23 @@ function version() {
 }
 const stamp = (file) => ({ [file]: read(file).replace(/\?v=\w+/g, "?v=" + version()) });
 
+// A QR code as a plain SVG. Level Q still scans with a quarter of it dirty or torn, which suits a poster.
+function qr(text) {
+  const code = require("./tools/qrcode-generator.js")(0, "Q");
+  code.addData(text);
+  code.make();
+  const n = code.getModuleCount(), dots = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) dots.push(`M${x + 4} ${y + 4}h1v1h-1z`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${dots.join("")}"/></svg>\n`;
+}
+
 // Every generated file, as { path: contents }. A new generator adds one line here.
 const files = () => ({
+  "qr.svg": qr(require("./settings.js").site + "?qr"), // the one QR code, for posters and printed lists. ?qr saves the map too
   "shelters.json": require("./build-feed.js").json(),
   ...stamp("index.html"),
   ...stamp("coverage.html"),
+  ...stamp("poster.html"),
 });
 
 if (require.main === module) {

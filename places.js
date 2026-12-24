@@ -47,14 +47,14 @@ const PLACES = [
   },
   {
     id: "bethel", kind: "day", name: "Bethel Transit Terminal", area: "Sherwood Park",
-    address: "650 Bethel Drive, Sherwood Park",
+    address: "650 Bethel Drive, Sherwood Park", phone: "780-464-7433",
     note: "Heated, staffed building.",
     hours: wk(["05:30", "22:45"], ["07:00", "22:45"], ["08:00", "18:45"]),
     source: { label: "County page", url: "https://www.strathcona.ca/transportation-roads/transportation/bus-terminals/" },
   },
   {
     id: "ordze", kind: "day", name: "Ordze Transit Centre", area: "Sherwood Park",
-    address: "970 Ordze Road, Sherwood Park",
+    address: "970 Ordze Road, Sherwood Park", phone: "780-464-7433",
     note: "Heated indoor waiting area. No staff on site.",
     hours: wk(["05:30", "19:45"], null, null),
     source: { label: "County page", url: "https://www.strathcona.ca/transportation-roads/transportation/bus-terminals/" },
