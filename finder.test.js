@@ -184,4 +184,20 @@ for (const p of PLACES) {
   }
 }
 
-console.log("finder: all checks passed");
+// A failed address lookup is tried once more, and only once. "Not found" is an answer, so it is not asked again.
+(async () => {
+  const real = globalThis.fetch, hit = { lat: "53.5", lon: "-113.3", name: "Tofield", display_name: "Tofield", address: { town: "Tofield" } };
+  const run = async (...answers) => {
+    let asked = 0;
+    globalThis.fetch = async () => { const a = answers[asked++]; if (a === "down") throw new TypeError("failed"); return new Response(JSON.stringify(a === 503 ? {} : a), { status: a === 503 ? 503 : 200 }); };
+    const got = await F.findAddress("Tofield", undefined, 0).then((h) => h && h.label, () => "error");
+    return [got, asked];
+  };
+  assert.deepEqual(await run([hit]), ["Tofield", 1]);
+  assert.deepEqual(await run("down", [hit]), ["Tofield", 2]);
+  assert.deepEqual(await run(503, [hit]), ["Tofield", 2]);
+  assert.deepEqual(await run("down", "down", [hit]), ["error", 2]);
+  assert.deepEqual(await run([]), [null, 1]);
+  globalThis.fetch = real;
+  console.log("finder: all checks passed");
+})();

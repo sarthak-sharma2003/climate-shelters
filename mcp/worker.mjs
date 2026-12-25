@@ -78,7 +78,7 @@ async function locate(place) {
   const q = place.trim().toLowerCase();
   const area = AREAS.find((a) => q === a.name.toLowerCase() || q.startsWith(a.name.toLowerCase() + ",")) || AREAS.find((a) => q.includes(a.name.toLowerCase()) && q.length < a.name.length + 12);
   if (area) return { lat: area.lat, lng: area.lng, label: area.name };
-  return fetch(F.searchUrl(place), { headers: { "User-Agent": "climate-shelter-finder-mcp" }, signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((d) => F.bestHit(place, d)).catch(() => null);
+  return F.findAddress(place, { "User-Agent": "climate-shelter-finder-mcp" }).catch(() => null);
 }
 
 async function findShelter({ place, need = "cold", when } = {}) {

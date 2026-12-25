@@ -343,11 +343,11 @@
 </dialog>
 
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=c0d9b93d"></script>
-<script src="places.js?v=c0d9b93d"></script>
-<script src="boundary.js?v=c0d9b93d"></script>
-<script src="calendar.js?v=c0d9b93d"></script>
-<script src="finder.js?v=c0d9b93d"></script>
+<script src="settings.js?v=1ae9f1d7"></script>
+<script src="places.js?v=1ae9f1d7"></script>
+<script src="boundary.js?v=1ae9f1d7"></script>
+<script src="calendar.js?v=1ae9f1d7"></script>
+<script src="finder.js?v=1ae9f1d7"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -718,7 +718,7 @@
   async function lookup(q) {
     const a = AREAS.find((x) => x.name.toLowerCase() === q.toLowerCase());
     if (a) return { lat: a.lat, lng: a.lng, label: a.name, area: true };
-    const hit = Finder.bestHit(q, await (await fetch(Finder.searchUrl(q), { signal: AbortSignal.timeout(8000) })).json());
+    const hit = await Finder.findAddress(q);
     return hit && { ...hit, area: true };
   }
   const NO_MATCH = "That address was not found. Try only the street and the town, like Main Street, Ardrossan.";
