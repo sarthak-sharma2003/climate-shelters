@@ -109,6 +109,17 @@
     return hits.map(searchHit).sort((a, b) => shared(b) - shared(a))[0] || null; // a tie keeps the search's own order
   }
 
+  // Looks an address up, for the page and the AI version. The free search now and then fails and then works a moment later,
+  // so a failed try is repeated once. "Not found" is an answer, not a failure. Throws when both tries fail.
+  async function findAddress(q, headers, wait = 1000) {
+    const ask = async () => {
+      const res = await fetch(searchUrl(q), { headers, signal: AbortSignal.timeout(8000) });
+      if (!res.ok) throw new Error(`address search answered ${res.status}`);
+      return bestHit(q, await res.json());
+    };
+    try { return await ask(); } catch (err) { await new Promise((done) => setTimeout(done, wait)); return ask(); }
+  }
+
   // Which need the page should open on, given what is happening outside. An official alert wins, then smoke,
   // then how the temperature feels. now: { feels, aqhi, alerts: ["Extreme cold (warning)", ...] }, any part may be missing.
   // Returns a NEEDS key, or null when nothing stands out.
@@ -228,7 +239,7 @@
     return `Opens ${day} at ${fmtTime(opens.minutes)}`;
   }
 
-  const api = { DAYS, NEEDS, busLine, busWeek, fmtDate, cleanAddress, searchUrl, bestHit, momentFromLocal, momentNow, status, summarize, lastBus, shelterMatches, fmtTime, fmtOpens, distanceKm, fmtDistance, inside, pool, suggestNeed, aqhiRisk, weekLines, compass, weekGrid };
+  const api = { DAYS, NEEDS, busLine, busWeek, fmtDate, cleanAddress, searchUrl, bestHit, findAddress, momentFromLocal, momentNow, status, summarize, lastBus, shelterMatches, fmtTime, fmtOpens, distanceKm, fmtDistance, inside, pool, suggestNeed, aqhiRisk, weekLines, compass, weekGrid };
   root.Finder = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
