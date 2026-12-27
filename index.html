@@ -343,11 +343,11 @@
 </dialog>
 
 <!-- `node build.js` sets the ?v= numbers, so a browser never pairs this page with an older saved copy of a script. -->
-<script src="settings.js?v=1ae9f1d7"></script>
-<script src="places.js?v=1ae9f1d7"></script>
-<script src="boundary.js?v=1ae9f1d7"></script>
-<script src="calendar.js?v=1ae9f1d7"></script>
-<script src="finder.js?v=1ae9f1d7"></script>
+<script src="settings.js?v=440175bb"></script>
+<script src="places.js?v=440175bb"></script>
+<script src="boundary.js?v=440175bb"></script>
+<script src="calendar.js?v=440175bb"></script>
+<script src="finder.js?v=440175bb"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -373,7 +373,7 @@
       }
     },
     // What a feature may read. render redraws the page.
-    now: () => ({ at: moment(), isNow: !picker.value, need, view, loc, way, info, tripTo, esc, telUrl, dirUrl, where, render, lookup, setLoc, saveMap, NO_MATCH, NO_ANSWER }),
+    now: () => ({ at: moment(), isNow: !picker.value, need, view, loc, way, info, tripTo, esc, telUrl, dirUrl, where, render, lookup, findMe, setLoc, saveMap, NO_MATCH, NO_ANSWER }),
   };
   const moment = () => (picker.value ? Finder.momentFromLocal(picker.value) : Finder.momentNow());
 
@@ -689,6 +689,11 @@
 
   // ---- Location: the browser's own, or an area picked from the list ----
   const say = (html) => { $("locmsg").innerHTML = html; };
+  function sayWhere() {
+    if (!loc) return say("");
+    const outside = typeof COUNTY !== "undefined" && !Finder.inside(loc, COUNTY);
+    say(`Closest first from ${esc(loc.label)}. ${outside ? "The shelters on this list are all in Strathcona County. " : ""}${App.ask("located") || ""}<button type="button" class="linkbtn" id="clear">Clear</button>`);
+  }
   function setLoc(next, restoring) {
     loc = next;
     selected = null;
@@ -697,21 +702,19 @@
     $("find-label").textContent = loc && !loc.area ? "Update my location" : "Find closest to me";
     if (!loc || !loc.area) $("q").value = "";
     render();
-    if (loc) {
-      const outside = typeof COUNTY !== "undefined" && !Finder.inside(loc, COUNTY);
-      say(`Closest first from ${esc(loc.label)}. ${outside ? "The shelters on this list are all in Strathcona County. " : ""}` + `<button type="button" class="linkbtn" id="clear">Clear</button>`);
-    } else say("");
+    sayWhere();
     frame();
   }
 
-  $("find").addEventListener("click", () => {
-    if (!navigator.geolocation) return say("This browser cannot share a location. Enter an address instead.");
-    say("Finding your location…");
+  // Asks the browser where the person is and sets the page to it. Fails with a sentence to show.
+  const findMe = () => new Promise((done, fail) => {
+    if (!navigator.geolocation) return fail("This browser cannot share a location. Enter an address instead.");
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "your location" }); follow(true); },
-      (err) => say(err.code === 1 ? "Location is blocked for this page. Enter an address instead." : "Your location could not be found. Enter an address instead."),
+      (pos) => { setLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "your location" }); follow(true); done(loc); },
+      (err) => fail(err.code === 1 ? "Location is blocked for this page. Enter an address instead." : "Your location could not be found. Enter an address instead."),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   });
+  $("find").addEventListener("click", () => { say("Finding your location…"); findMe().catch(say); });
   // ---- Address search. Hamlet names are answered from our own list; anything else goes to OpenStreetMap's search (finder.js). ----
   $("areas").innerHTML = AREAS.map((a) => `<option value="${esc(a.name)}">`).join("");
   // Resolves to a location, or null when there is no match. Throws when the search service does not answer.
@@ -886,7 +889,7 @@
 
   // ---- Load the features that are switched on, in order, then draw the page again with them. ----
   const V = document.querySelector('script[src^="settings.js"]').src.split("?")[1] || "";
-  Promise.all(Object.values(SETTINGS.features).filter((f) => f.on && f.file).map((f) => loadScript(`${f.file}?${V}`).catch(() => {}))).then(() => { render(); frame(); });
+  Promise.all(Object.values(SETTINGS.features).filter((f) => f.on && f.file).map((f) => loadScript(`${f.file}?${V}`).catch(() => {}))).then(() => { render(); if (loc) sayWhere(); frame(); });
 
   // ---- Works with no connection: sw.js keeps a copy of this page and its data from the last visit. ----
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js");
